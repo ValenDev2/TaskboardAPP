@@ -29,7 +29,7 @@ El flujo buscado: el member toma una tarea y la manda a revisión; el owner deci
 ## Stack
 
 - **Backend:** Python, FastAPI, SQLAlchemy, Pydantic.
-- **Base de datos:** PostgreSQL (SQLite para desarrollo local).
+- **Base de datos:** PostgreSQL (SQLite para desarrollo local) con migraciones de Alembic.
 - **Frontend:** HTML, CSS y JavaScript sin frameworks, servido por la misma aplicación.
 - **Calidad:** pytest, ruff, Cypress (E2E) y GitHub Actions.
 - **Infraestructura:** Docker y Docker Compose; desplegado en Render.
@@ -127,8 +127,10 @@ server/
   auth.py        hash de contraseñas y JWT
   database.py    conexión (SQLite o PostgreSQL)
   models/        tablas
+  db_migrate.py  aplica las migraciones al arrancar
   schemas/       validación de entrada y salida
   routers/       endpoints: auth, projects, tasks
+migrations/      migraciones de Alembic
 web/             frontend (HTML, CSS, JS)
 docs/            documentación (base de datos)
 tests/           pytest (API)
@@ -141,6 +143,5 @@ Diagrama de tablas y reglas de integridad en [docs/BASE_DE_DATOS.md](docs/BASE_D
 
 ## Próximos pasos
 
-- Migraciones con Alembic en lugar de `create_all`.
 - Editar tareas y administrar miembros del proyecto.
 - Despliegue en Kubernetes con CD.

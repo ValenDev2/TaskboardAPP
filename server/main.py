@@ -5,18 +5,26 @@
 #   /healthz   chequeo de salud (lo usan Docker, Render y Kubernetes)
 #   /          el frontend (carpeta web/)
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from server.database import engine, Base
 import server.models  # noqa: F401  (registra los modelos para que Base los conozca)
+from server.db_migrate import run_migrations
 from server.routers import auth, projects, tasks
 
-Base.metadata.create_all(bind=engine)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Al arrancar, deja la base al dia con las migraciones de Alembic
+    run_migrations()
+    yield
+
 
 app = FastAPI(
+    lifespan=lifespan,
     title="TaskHUD API",
     description="Sistema de gestion de tareas colaborativo",
     version="1.0.0",

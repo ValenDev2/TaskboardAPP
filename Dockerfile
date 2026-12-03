@@ -29,6 +29,8 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY server ./server
 COPY web ./web
+COPY alembic.ini ./alembic.ini
+COPY migrations ./migrations
 
 USER appuser
 EXPOSE 8000
