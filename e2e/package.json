@@ -1,0 +1,13 @@
+{
+  "name": "taskhud-e2e",
+  "private": true,
+  "description": "Tests end-to-end de TaskHUD con Cypress",
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:run": "cypress run",
+    "cy:run:prod": "cypress run --config baseUrl=https://taskhud.onrender.com"
+  },
+  "devDependencies": {
+    "cypress": "13.17.0"
+  }
+}

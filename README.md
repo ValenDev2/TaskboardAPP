@@ -31,7 +31,7 @@ El flujo buscado: el member toma una tarea y la manda a revisión; el owner deci
 - **Backend:** Python, FastAPI, SQLAlchemy, Pydantic.
 - **Base de datos:** PostgreSQL (SQLite para desarrollo local).
 - **Frontend:** HTML, CSS y JavaScript sin frameworks, servido por la misma aplicación.
-- **Calidad:** pytest, ruff y GitHub Actions.
+- **Calidad:** pytest, ruff, Cypress (E2E) y GitHub Actions.
 - **Infraestructura:** Docker y Docker Compose; desplegado en Render.
 
 Una sola aplicación sirve la API bajo `/api` (documentación interactiva en `/api/docs`) y el
@@ -80,6 +80,22 @@ TEST_DATABASE_URL=postgresql://usuario:clave@localhost:5432/base_de_prueba pytes
 En cada push, GitHub Actions corre el linter y los tests, y comprueba que la imagen de Docker
 se construye.
 
+## Tests end-to-end (Cypress)
+
+Prueban la app completa en un navegador real: registro y login (con usuario o email), crear
+proyectos y tareas, arrastrar tarjetas, invitaciones y las reglas de permisos de cada rol.
+Necesitan Node.js 20 o superior y la app corriendo en `http://localhost:8000`.
+
+```bash
+cd e2e
+npm install
+npm run cy:open     # modo interactivo
+npm run cy:run      # modo consola, como en el CI
+```
+
+Cada test crea sus propios usuarios, así que también se pueden correr contra el demo
+(`npm run cy:run:prod`). En GitHub Actions corren en el job `e2e`.
+
 ## Configuración
 
 Variables de entorno:
@@ -115,7 +131,8 @@ server/
   routers/       endpoints: auth, projects, tasks
 web/             frontend (HTML, CSS, JS)
 docs/            documentación (base de datos)
-tests/           pytest
+tests/           pytest (API)
+e2e/             Cypress (navegador)
 ```
 
 ## Base de datos
