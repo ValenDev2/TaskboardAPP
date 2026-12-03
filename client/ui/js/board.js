@@ -151,7 +151,7 @@ async function handleCreateTask(event) {
   }
 }
 
-// -- Eliminar tarea --
+// Eliminar tarea
 async function handleDeleteTask(event, taskId) {
   event.stopPropagation();
   if (!confirm("Eliminar esta tarea? Esta accion no se puede deshacer.")) return;
@@ -165,7 +165,7 @@ async function handleDeleteTask(event, taskId) {
   }
 }
 
-//Invitaciones
+// Invitaciones
 async function handleInvite() {
   try {
     const invitation = await Api.createInvitation(PROJECT_ID);
@@ -176,17 +176,26 @@ async function handleInvite() {
   }
 }
 
-async function copyInviteCode() {
-  const code = document.getElementById("invite-code-box").textContent.trim();
-  if (!code) return;
+async function copiarTexto(texto) {
+    // 1. Intentar a través de la API puente de Python (PyWebView)
+    if (window.pywebview && window.pywebview.api) {
+        const exito = await window.pywebview.api.copiar_al_portapapeles(texto);
+        if (exito) return true;
+    }
 
-  if (window.pywebview && window.pywebview.api) {
-    // Llama al método copiar_al_portapapeles definido en client/main.py
-    await window.pywebview.api.copiar_al_portapapeles(code);
-  } else {
-    // Respaldo web estándar
-    await navigator.clipboard.writeText(code);
-  }
+    // 2. Intentar API estándar de Clipboard
+    if (navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(texto);
+            return true;
+        } catch (err) {
+            console.warn("Clipboard API bloqueada en WebView, probando fallback...");
+        }
+    }
+
+    // No existe un fallback web moderno para contextos sin Clipboard API.
+    console.error("No se pudo copiar el texto: Clipboard API no disponible.");
+    return false;
 }
 //Carga inicial
 async function loadBoard() {
