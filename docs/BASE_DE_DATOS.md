@@ -72,8 +72,9 @@ erDiagram
    cierra al terminar, incluso si hay un error.
 3. **Schemas** (`server/schemas/`): Pydantic valida lo que entra y define lo que sale.
    Por ejemplo, nunca se devuelve `password_hash`.
-4. **Creación de tablas:** al arrancar, `Base.metadata.create_all()` crea las tablas que no
-   existan. No modifica tablas ya creadas.
+4. **Migraciones:** el esquema lo maneja Alembic (carpeta `migrations/`). Al arrancar, la app
+   corre `alembic upgrade head` y deja la base al día. Cada cambio de tablas es un archivo
+   versionado, así se puede modificar una base con datos sin borrarla.
 
 ## Reglas de integridad
 
@@ -86,8 +87,24 @@ erDiagram
 - Los permisos (quién crea, mueve o borra tareas) se validan en el servidor, no en el
   frontend.
 
-## Limitación conocida
+## Migraciones: cómo cambiar el esquema
 
-`create_all` no migra tablas existentes: si se agrega una columna a un modelo, la base ya
-creada no la tiene. La solución profesional son migraciones con **Alembic**, que es un paso
-pendiente del roadmap.
+1. Editar el modelo en `server/models/` (por ejemplo, agregar una columna).
+2. Generar la migración comparando los modelos con la base:
+   ```bash
+   alembic revision --autogenerate -m "agregar fecha limite a tasks"
+   ```
+3. Revisar el archivo nuevo en `migrations/versions/`: autogenerate no detecta todo
+   (renombres, por ejemplo) y hay que leerlo siempre.
+4. Aplicarla: `alembic upgrade head` (o simplemente reiniciar la app).
+5. Subir modelo y migración **en el mismo commit**.
+
+El test `tests/test_migrations.py` falla si un modelo cambia sin su migración, así que el CI
+avisa si se olvida el paso 2. Para volver atrás un paso: `alembic downgrade -1`.
+
+Una base creada antes de usar Alembic (con `create_all`) se adopta sola: la app la marca como
+`0001` al arrancar, sin tocar los datos.
+
+Limitación conocida: la app aplica las migraciones al arrancar, lo cual es correcto con una
+sola instancia. Con varias réplicas (Kubernetes) conviene correrlas en un Job aparte antes del
+despliegue.
