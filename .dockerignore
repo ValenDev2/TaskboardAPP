@@ -1,0 +1,18 @@
+# Lo que NO se copia a la imagen
+.env
+*.db
+venv/
+.venv/
+__pycache__/
+*.pyc
+.git/
+.github/
+.gitignore
+.vscode/
+.pytest_cache/
+.ruff_cache/
+tests/
+README.md
+docker-compose.yml
+Dockerfile
+requirements-dev.txt

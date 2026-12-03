@@ -1,4 +1,4 @@
-// dashboard.js — Lógica de la pantalla de "Mis proyectos"
+// dashboard.js - Lógica de la pantalla de "Mis proyectos"
 
 // Si no hay sesión, mandar de vuelta al login
 if (!Api.getToken()) {
@@ -16,6 +16,7 @@ function showError(message) {
   box.classList.add("visible");
 }
 
+/** Muestra u oculta un formulario inline (crear / unirse), cerrando el otro. */
 function toggleForm(id) {
   const forms = ["create-form", "join-form"];
   forms.forEach((formId) => {
@@ -25,6 +26,7 @@ function toggleForm(id) {
   });
 }
 
+/** Dibuja la lista de proyectos en pantalla. */
 function renderProjects(projects) {
   const list = document.getElementById("project-list");
 
@@ -50,6 +52,7 @@ function renderProjects(projects) {
   `).join("");
 }
 
+/** Evita que nombres/descripciones con HTML rompan la página (XSS básico). */
 function escapeHtml(str) {
   const div = document.createElement("div");
   div.textContent = str;
@@ -97,7 +100,7 @@ async function handleJoinProject(event) {
   }
 }
 
-/** Muestra el nombre de usuario en la barra superior. */
+/** Muestra el nombre de usuario en la topbar. */
 async function loadUser() {
   try {
     const user = await Api.getMe();

@@ -1,0 +1,35 @@
+# Levanta la app y Postgres con un solo comando:
+#   docker compose up --build
+# Despues abrir http://localhost:8000
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: taskboard
+      POSTGRES_PASSWORD: taskboard
+      POSTGRES_DB: taskboard
+    volumes:
+      # Volumen con nombre: los datos sobreviven aunque borres el contenedor
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskboard -d taskboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # "db" es el nombre del servicio de arriba: Docker lo resuelve como hostname
+      DATABASE_URL: postgresql://taskboard:taskboard@db:5432/taskboard
+      # Se lee de tu .env local, o usa el valor por defecto para desarrollo
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-cambiar-en-produccion}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

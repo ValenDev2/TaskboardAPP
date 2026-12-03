@@ -1,4 +1,4 @@
-# routers/projects.py — Endpoints de proyectos
+# routers/projects.py - Endpoints de proyectos
 #
 # POST   /projects              → crear un proyecto (el creador queda como owner)
 # GET    /projects               → listar mis proyectos (donde soy owner o member)
@@ -54,6 +54,7 @@ def create_project(
     db.commit()
     db.refresh(project)
 
+    # El creador se agrega a sí mismo como miembro con rol "owner"
     membership = ProjectMember(
         project_id=project.id,
         user_id=current_user.id,

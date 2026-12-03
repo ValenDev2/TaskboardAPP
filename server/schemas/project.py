@@ -1,4 +1,4 @@
-# schemas/project.py — Validación de datos de proyectos
+# schemas/project.py - Validación de datos de proyectos
 
 from pydantic import BaseModel
 from datetime import datetime
@@ -18,6 +18,8 @@ class ProjectOut(BaseModel):
     description: Optional[str]
     owner_id: int
     created_at: datetime
+    # rol del usuario actual en este proyecto - útil para el frontend
+    # (para saber si mostrar botones de owner o no)
     my_role: Optional[str] = None
 
     model_config = {"from_attributes": True}
