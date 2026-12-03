@@ -4,8 +4,8 @@ Tablero Kanban colaborativo para gestionar tareas en equipo, inspirado en GitHub
 Un creador arma un proyecto, carga tareas e invita a otras personas con un código; cada rol
 tiene permisos distintos sobre las tareas.
 
-**Demo:** https://TU-SERVICIO.onrender.com
-(el plan gratuito de Render duerme el servicio sin uso: la primera carga puede tardar cerca de un minuto)
+**Demo:** https://taskhud.onrender.com
+
 
 ## Qué hace
 
@@ -87,7 +87,7 @@ Variables de entorno:
 | Variable | Descripción | Por defecto |
 | --- | --- | --- |
 | `DATABASE_URL` | Conexión a la base. Acepta `sqlite://...`, `postgres://...` y `postgresql://...` | `sqlite:///./taskboard.db` |
-| `SECRET_KEY` | Clave para firmar los JWT. **Cambiarla en producción** | valor de desarrollo |
+| `SECRET_KEY` | Clave para firmar los JWT. | valor de desarrollo |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Duración de la sesión | `10080` (7 días) |
 
 Generar una clave: `python -c "import secrets; print(secrets.token_hex(32))"`
@@ -117,8 +117,3 @@ web/             frontend (HTML, CSS, JS)
 tests/           pytest
 ```
 
-## Próximos pasos
-
-- Migraciones con Alembic en lugar de `create_all`.
-- Editar tareas y administrar miembros del proyecto.
-- Despliegue en Kubernetes con CD.
