@@ -9,20 +9,28 @@
 #   UserLogin   → datos que manda el cliente para hacer login
 #   UserOut     → datos que el servidor devuelve (sin la contraseña)
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, EmailStr, Field, field_validator
 
 
 class UserCreate(BaseModel):
     """Lo que el cliente manda al registrarse."""
-    username: str = Field(min_length=3, max_length=30)
+    # Sin "@" ni espacios: asi el login puede distinguir "usuario" de "email".
+    username: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9_.-]+$")
     email: EmailStr   # EmailStr valida automáticamente que sea un email válido
     # bcrypt solo admite hasta 72 bytes, por eso el máximo
     password: str = Field(min_length=6, max_length=72)
 
+    @field_validator("email")
+    @classmethod
+    def email_en_minusculas(cls, value):
+        # "Valen@Mail.com" y "valen@mail.com" son la misma cuenta
+        return value.strip().lower()
+
 
 class UserLogin(BaseModel):
-    """Lo que el cliente manda al hacer login."""
-    email: EmailStr
+    """Lo que el cliente manda al hacer login: email O nombre de usuario."""
+    # Tambien acepta la clave "email" para no romper clientes anteriores
+    identifier: str = Field(min_length=1, validation_alias=AliasChoices("identifier", "email"))
     password: str
 
 
