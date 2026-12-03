@@ -5,7 +5,7 @@ Un creador arma un proyecto, carga tareas e invita a otras personas con un códi
 tiene permisos distintos sobre las tareas.
 
 **Demo:** https://taskhud.onrender.com
-
+(el plan gratuito de Render duerme el servicio sin uso: la primera carga puede tardar cerca de un minuto)
 
 ## Qué hace
 
@@ -87,7 +87,7 @@ Variables de entorno:
 | Variable | Descripción | Por defecto |
 | --- | --- | --- |
 | `DATABASE_URL` | Conexión a la base. Acepta `sqlite://...`, `postgres://...` y `postgresql://...` | `sqlite:///./taskboard.db` |
-| `SECRET_KEY` | Clave para firmar los JWT. | valor de desarrollo |
+| `SECRET_KEY` | Clave para firmar los JWT. **Cambiarla en producción** | valor de desarrollo |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Duración de la sesión | `10080` (7 días) |
 
 Generar una clave: `python -c "import secrets; print(secrets.token_hex(32))"`
@@ -114,6 +114,16 @@ server/
   schemas/       validación de entrada y salida
   routers/       endpoints: auth, projects, tasks
 web/             frontend (HTML, CSS, JS)
+docs/            documentación (base de datos)
 tests/           pytest
 ```
 
+## Base de datos
+
+Diagrama de tablas y reglas de integridad en [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md).
+
+## Próximos pasos
+
+- Migraciones con Alembic en lugar de `create_all`.
+- Editar tareas y administrar miembros del proyecto.
+- Despliegue en Kubernetes con CD.

@@ -32,11 +32,11 @@ async function handleLogin(event) {
   event.preventDefault(); // evita que el form recargue la página
   hideError();
 
-  const email = document.getElementById("login-email").value;
+  const identifier = document.getElementById("login-identifier").value.trim();
   const password = document.getElementById("login-password").value;
 
   try {
-    const data = await Api.login(email, password);
+    const data = await Api.login(identifier, password);
     goToDashboard(data.access_token);
   } catch (err) {
     showError(err.message);

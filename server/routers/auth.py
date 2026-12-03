@@ -5,6 +5,8 @@
 # GET  /auth/me       → devuelve el usuario actual (requiere token)
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from server.database import get_db
@@ -20,15 +22,15 @@ router = APIRouter()
 def register(user_data: UserCreate, db: Session = Depends(get_db)):
     """Registra un usuario nuevo y devuelve su token."""
 
-    # Verificar que el email no esté en uso
-    if db.query(User).filter(User.email == user_data.email).first():
+    # Verificar que el email no esté en uso (sin distinguir mayúsculas)
+    if db.query(User).filter(func.lower(User.email) == user_data.email).first():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El email ya está registrado"
         )
 
-    # Verificar que el username no esté en uso
-    if db.query(User).filter(User.username == user_data.username).first():
+    # Verificar que el username no esté en uso (sin distinguir mayúsculas)
+    if db.query(User).filter(func.lower(User.username) == user_data.username.lower()).first():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El nombre de usuario ya está en uso"
@@ -41,7 +43,15 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         password_hash=hash_password(user_data.password)
     )
     db.add(new_user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Dos registros simultaneos: la restriccion unique de la DB es la ultima defensa
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El email o el nombre de usuario ya están en uso"
+        )
     db.refresh(new_user)  # actualiza el objeto con el id asignado por la DB
 
     token = create_access_token(new_user.id)
@@ -50,15 +60,20 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenOut)
 def login(credentials: UserLogin, db: Session = Depends(get_db)):
-    """Verifica credenciales y devuelve un token JWT."""
+    """Verifica credenciales (email o usuario + contraseña) y devuelve un token JWT."""
 
-    user = db.query(User).filter(User.email == credentials.email).first()
+    identifier = credentials.identifier.strip().lower()
+    # Los usernames no pueden tener "@", asi que si lo tiene es un email
+    if "@" in identifier:
+        user = db.query(User).filter(func.lower(User.email) == identifier).first()
+    else:
+        user = db.query(User).filter(func.lower(User.username) == identifier).first()
 
-    # Mismo mensaje para email y contraseña incorrectos - no dar pistas
+    # Mismo mensaje para usuario inexistente y contraseña incorrecta - no dar pistas
     if not user or not verify_password(credentials.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email o contraseña incorrectos"
+            detail="Usuario/email o contraseña incorrectos"
         )
 
     token = create_access_token(user.id)
