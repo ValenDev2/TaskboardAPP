@@ -1,4 +1,4 @@
-# routers/auth.py — Endpoints de autenticación
+# routers/auth.py - Endpoints de autenticación
 #
 # POST /auth/register → crea un usuario nuevo
 # POST /auth/login    → devuelve un token JWT
@@ -9,11 +9,10 @@ from sqlalchemy.orm import Session
 
 from server.database import get_db
 from server.models.user import User
-from server.models.member import ProjectMember
 from server.schemas.user import UserCreate, UserLogin, UserOut, TokenOut
 from server.auth import hash_password, verify_password, create_access_token, get_current_user
 
-# APIRouter agrupa endpoints relacionados — como un mini-app dentro de la app
+# APIRouter agrupa endpoints relacionados - como un mini-app dentro de la app
 router = APIRouter()
 
 
@@ -35,7 +34,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
             detail="El nombre de usuario ya está en uso"
         )
 
-    # Crear el usuario — hashear la contraseña antes de guardarla
+    # Crear el usuario - hashear la contraseña antes de guardarla
     new_user = User(
         username=user_data.username,
         email=user_data.email,
@@ -55,7 +54,7 @@ def login(credentials: UserLogin, db: Session = Depends(get_db)):
 
     user = db.query(User).filter(User.email == credentials.email).first()
 
-    # Mismo mensaje para email y contraseña incorrectos — no dar pistas
+    # Mismo mensaje para email y contraseña incorrectos - no dar pistas
     if not user or not verify_password(credentials.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -1,6 +1,10 @@
-// api.js — comunicacion con backend
+// api.js - Centraliza toda la comunicacion con la API (mismo origen, bajo /api)
+//
+// Por qué un archivo separado: así ninguna otra parte del código
+// repite la URL del servidor ni la lógica de agregar el token.
+// Si el día de mañana cambia la URL del servidor, se edita en un solo lugar.
 
-const API_URL = "https://taskhud.onrender.com";
+const API_URL = "/api";
 
 const Api = {
   /** Devuelve el token guardado, o null si no hay sesión. */
@@ -22,8 +26,8 @@ const Api = {
    * Hace un request al backend agregando el header de autenticación
    * automáticamente si hay un token guardado.
    *
-   * @param {string} path
-   * @param {object} options
+   * @param {string} path - ej: "/projects"
+   * @param {object} options - método, body, etc.
    */
   async request(path, options = {}) {
     const headers = { "Content-Type": "application/json", ...options.headers };
@@ -32,9 +36,11 @@ const Api = {
 
     const response = await fetch(`${API_URL}${path}`, { ...options, headers });
 
+    // El servidor puede devolver 204 (sin contenido) en deletes
     const data = response.status === 204 ? null : await response.json();
 
     if (!response.ok) {
+      // FastAPI manda el error en el campo "detail"
       const message = data?.detail || "Ocurrió un error inesperado";
       throw new Error(typeof message === "string" ? message : JSON.stringify(message));
     }
@@ -42,7 +48,7 @@ const Api = {
     return data;
   },
 
-  // Auth
+  // ── Auth ────────────────────────────────────────────────────────────
   register(username, email, password) {
     return this.request("/auth/register", {
       method: "POST",
@@ -61,7 +67,7 @@ const Api = {
     return this.request("/auth/me");
   },
 
-  // Proyectos
+  // ── Proyectos ───────────────────────────────────────────────────────
   listProjects() {
     return this.request("/projects");
   },
@@ -84,7 +90,7 @@ const Api = {
     return this.request(`/projects/${projectId}/invite`, { method: "POST" });
   },
 
-  // Tareas
+  // ── Tareas ──────────────────────────────────────────────────────────
   listTasks(projectId) {
     return this.request(`/projects/${projectId}/tasks`);
   },

@@ -1,19 +1,16 @@
-import os
 from datetime import datetime, timedelta, timezone
 import bcrypt
 from jose import JWTError, jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
-from dotenv import load_dotenv
-
-# Garantiza la lectura de .env antes de inicializar settings
-load_dotenv()
 
 from server.config import settings
 from server.database import get_db
 from server.models.user import User
 
+# HTTPBearer muestra en Swagger un simple campo de texto para pegar el token,
+# en vez del formulario de usuario/contraseña que pide OAuth2PasswordBearer
 bearer_scheme = HTTPBearer()
 
 
@@ -23,7 +20,7 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Compara una contraseña con su hash — devuelve True si coinciden."""
+    """Compara una contraseña con su hash - devuelve True si coinciden."""
     return bcrypt.checkpw(
         plain_password.encode("utf-8"),
         hashed_password.encode("utf-8")

@@ -1,4 +1,4 @@
-# schemas/user.py — Define qué datos se esperan y qué datos se devuelven
+# schemas/user.py - Define qué datos se esperan y qué datos se devuelven
 #
 # Pydantic valida automáticamente los datos que llegan en los requests.
 # Si el cliente manda un email sin "@", Pydantic lo rechaza antes
@@ -9,14 +9,15 @@
 #   UserLogin   → datos que manda el cliente para hacer login
 #   UserOut     → datos que el servidor devuelve (sin la contraseña)
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class UserCreate(BaseModel):
     """Lo que el cliente manda al registrarse."""
-    username: str
+    username: str = Field(min_length=3, max_length=30)
     email: EmailStr   # EmailStr valida automáticamente que sea un email válido
-    password: str
+    # bcrypt solo admite hasta 72 bytes, por eso el máximo
+    password: str = Field(min_length=6, max_length=72)
 
 
 class UserLogin(BaseModel):
@@ -26,7 +27,7 @@ class UserLogin(BaseModel):
 
 
 class UserOut(BaseModel):
-    """Lo que el servidor devuelve — NUNCA incluir password_hash."""
+    """Lo que el servidor devuelve - NUNCA incluir password_hash."""
     id: int
     username: str
     email: str

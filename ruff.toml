@@ -1,0 +1,6 @@
+line-length = 100
+exclude = ["web"]
+
+[lint]
+# Errores reales: sintaxis (E9), imports y nombres (F), imports fuera de lugar (E4), sentencias (E7)
+select = ["E4", "E7", "E9", "F"]

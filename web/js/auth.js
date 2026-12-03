@@ -1,4 +1,4 @@
-// auth.js — Lógica de la pantalla de login/registro
+// auth.js - Lógica de la pantalla de login/registro
 
 /** Cambia entre el tab de "Iniciar sesión" y "Crear cuenta". */
 function switchTab(tab) {
@@ -29,7 +29,7 @@ function goToDashboard(token) {
 }
 
 async function handleLogin(event) {
-  event.preventDefault();
+  event.preventDefault(); // evita que el form recargue la página
   hideError();
 
   const email = document.getElementById("login-email").value;

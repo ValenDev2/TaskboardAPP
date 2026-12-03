@@ -1,8 +1,8 @@
-// board.js - Logica del tablero de tareas
+// board.js - Logica del tablero Kanban
 //
 // Permisos de movimiento:
 //   Owner  - puede arrastrar a cualquier columna
-//   Member - puede arrastrar a "in_progress" o "in_review"
+//   Member - puede arrastrar a "in_progress" (la toma) o "in_review" (la manda a revisar)
 //            NO puede mover a "backlog" (para atras) ni a "done" (decide el owner)
 
 if (!Api.getToken()) {
@@ -92,7 +92,7 @@ function renderTasks() {
   });
 }
 
-//Drag and drop
+// -- Drag and drop --
 let draggedTaskId = null;
 
 function handleDragStart(event, taskId) {
@@ -151,7 +151,7 @@ async function handleCreateTask(event) {
   }
 }
 
-// Eliminar tarea
+// -- Eliminar tarea --
 async function handleDeleteTask(event, taskId) {
   event.stopPropagation();
   if (!confirm("Eliminar esta tarea? Esta accion no se puede deshacer.")) return;
@@ -165,7 +165,7 @@ async function handleDeleteTask(event, taskId) {
   }
 }
 
-// Invitaciones
+// -- Invitaciones --
 async function handleInvite() {
   try {
     const invitation = await Api.createInvitation(PROJECT_ID);
@@ -176,28 +176,12 @@ async function handleInvite() {
   }
 }
 
-async function copiarTexto(texto) {
-    // 1. Intentar a través de la API puente de Python (PyWebView)
-    if (window.pywebview && window.pywebview.api) {
-        const exito = await window.pywebview.api.copiar_al_portapapeles(texto);
-        if (exito) return true;
-    }
-
-    // 2. Intentar API estándar de Clipboard
-    if (navigator.clipboard && window.isSecureContext) {
-        try {
-            await navigator.clipboard.writeText(texto);
-            return true;
-        } catch (err) {
-            console.warn("Clipboard API bloqueada en WebView, probando fallback...");
-        }
-    }
-
-    // No existe un fallback web moderno para contextos sin Clipboard API.
-    console.error("No se pudo copiar el texto: Clipboard API no disponible.");
-    return false;
+function copyInviteCode() {
+  const code = document.getElementById("invite-code-box").textContent;
+  navigator.clipboard.writeText(code);
 }
-//Carga inicial
+
+// -- Carga inicial --
 async function loadBoard() {
   try {
     const [project, user, tasks] = await Promise.all([

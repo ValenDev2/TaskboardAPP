@@ -1,84 +1,124 @@
-# TaskHUD 🚀
+# TaskHUD
 
-Sistema de gestión de tareas colaborativo para equipos — Aplicación de escritorio nativa multiplataforma con backend en la nube.
+Tablero Kanban colaborativo para gestionar tareas en equipo, inspirado en GitHub Issues.
+Un creador arma un proyecto, carga tareas e invita a otras personas con un código; cada rol
+tiene permisos distintos sobre las tareas.
 
-## 📌 Características
+**Demo:** https://TU-SERVICIO.onrender.com
+(el plan gratuito de Render duerme el servicio sin uso: la primera carga puede tardar cerca de un minuto)
 
-- **Cliente Desktop Nativo:** Desarrollado con Python (`pywebview` + `PyQt5`) para una experiencia ligera sin depender de un navegador tradicional.
-- **Backend en la Nube:** API REST de alto rendimiento construida en **FastAPI**, desplegada en **Render** (`https://taskhud.onrender.com`).
-- **Autenticación & Persistencia:** Seguridad con tokens JWT, encriptación bcrypt y ORM **SQLAlchemy**.
-- **Ejecutables Portátiles:** Generación de paquetes independientes precompilados para **Windows (`TaskHUD.exe`)** y **Linux**.
+## Qué hace
 
----
+- Registro e inicio de sesión con JWT y contraseñas hasheadas con bcrypt.
+- Proyectos con invitación por código de un solo uso.
+- Tablero con cuatro columnas (Backlog, En curso, En revisión, Hecho) y arrastrar y soltar.
+- Permisos por rol, validados en el servidor:
 
-## 🚀 Uso Rápido (Ejecutables Precompilados)
+| Acción | Owner | Member |
+| --- | :---: | :---: |
+| Ver las tareas del proyecto | sí | sí |
+| Crear y eliminar tareas | sí | no |
+| Invitar personas | sí | no |
+| Mover a cualquier columna | sí | no |
+| Mover a *En curso* o *En revisión* | sí | sí |
+| Pasar a *Hecho* | sí | no |
+| Tocar una tarea que ya está en *Hecho* | sí | no |
 
-Si solo deseas ejecutar la aplicación sin configurar un entorno de desarrollo en Python:
+El flujo buscado: el member toma una tarea y la manda a revisión; el owner decide cuándo está hecha.
 
-### 🪟 Windows
-1. Ve a la carpeta `dist/TaskHUD/`.
-2. Haz doble clic en **`TaskHUD.exe`** para iniciar la aplicación.
+## Stack
 
-### 🐧 Linux (CachyOS / Arch / Ubuntu / Debian)
-1. Ejecuta el binario desde la terminal:
-   ```bash
-   ./dist/TaskHUD/TaskHUD
+- **Backend:** Python, FastAPI, SQLAlchemy, Pydantic.
+- **Base de datos:** PostgreSQL (SQLite para desarrollo local).
+- **Frontend:** HTML, CSS y JavaScript sin frameworks, servido por la misma aplicación.
+- **Calidad:** pytest, ruff y GitHub Actions.
+- **Infraestructura:** Docker y Docker Compose; desplegado en Render.
 
-    (Opcional) Puedes instalar el lanzador en tu menú de aplicaciones creando el acceso directo en ~/.local/share/applications/taskhud.desktop.
+Una sola aplicación sirve la API bajo `/api` (documentación interactiva en `/api/docs`) y el
+frontend en `/`. No hay CORS que configurar porque comparten origen.
 
+## Correrlo en local
 
+Con Python 3.12 o superior:
 
-## 🛠️ Entorno de Desarrollo Local
-
-### Requisitos Previos
-- Python 3.11 o superior
-- `pip`
-
-### 1. Clonar e Instalar Dependencias
 ```bash
-git clone [https://github.com/ValenDev2/TaskboardAPP.git](https://github.com/ValenDev2/TaskboardAPP.git)
-cd TaskboardAPP
-
-# Crear entorno virtual
 python -m venv venv
-
-# Activar entorno virtual
-# En Windows (PowerShell):
-.\venv\Scripts\Activate.ps1
-# En Linux (Fish / Bash):
-source venv/bin/activate.fish  # o source venv/bin/activate
-
-# Instalar dependencias
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
+cp .env.example .env              # Windows: copy .env.example .env
+uvicorn server.main:app --reload
+```
 
-2. Ejecutar el Cliente Desktop
-python client/main.py
+Abrir http://localhost:8000. Sin configurar nada usa SQLite (`taskboard.db`).
 
-3. (Opcional) Ejecutar Backend Localmente
-uvicorn server.main:app --reload --port 8000
+## Correrlo con Docker
 
-La documentación interactiva de Swagger UI estará disponible en http://localhost:8000/docs.
+Levanta la aplicación y PostgreSQL:
 
-📦 Compilación con PyInstaller
-Para reconstruir los ejecutables portátiles desatendidos desde el código fuente:
+```bash
+docker compose up --build
+```
 
-En Windows (PowerShell):
-pyinstaller --noconfirm --windowed --onedir --add-data "client\ui;ui" --name "TaskHUD" client\main.py
+Abrir http://localhost:8000. Los datos de Postgres quedan en un volumen, así que sobreviven
+a `docker compose down`.
 
-En Linux (Terminal):
-pyinstaller --noconfirm --windowed --onedir --add-data "client/ui:ui" --name "TaskHUD" client/main.py
+## Tests
 
-📁 Estructura del Proyecto
+```bash
+pip install -r requirements-dev.txt
+pytest
+ruff check .
+```
 
-TaskboardAPP/
-├── server/              # API Backend (FastAPI + SQLAlchemy)
-│   ├── models/          # Modelos de base de datos
-│   ├── routers/         # Endpoints agrupados (/auth, /projects, /tasks)
-│   ├── database.py      # Conexión ORM
-│   └── main.py          # Entry point de FastAPI
-├── client/              # Cliente Desktop (PyWebView + PyQt5)
-│   ├── main.py          # Entry point e integración nativa
-│   └── ui/              # Frontend (HTML5, CSS3, JavaScript ES6)
-├── dist/                # Binarios ejecutables compilados (TaskHUD.exe / TaskHUD Linux)
-├── requirements.txt     # Dependencias de Python
-└── README.md            # Documentación del proyecto
+La suite cubre autenticación y todas las reglas de permisos de la tabla de arriba. Para
+correrla contra PostgreSQL en lugar de SQLite:
+
+```bash
+TEST_DATABASE_URL=postgresql://usuario:clave@localhost:5432/base_de_prueba pytest
+```
+
+En cada push, GitHub Actions corre el linter y los tests, y comprueba que la imagen de Docker
+se construye.
+
+## Configuración
+
+Variables de entorno:
+
+| Variable | Descripción | Por defecto |
+| --- | --- | --- |
+| `DATABASE_URL` | Conexión a la base. Acepta `sqlite://...`, `postgres://...` y `postgresql://...` | `sqlite:///./taskboard.db` |
+| `SECRET_KEY` | Clave para firmar los JWT. **Cambiarla en producción** | valor de desarrollo |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Duración de la sesión | `10080` (7 días) |
+
+Generar una clave: `python -c "import secrets; print(secrets.token_hex(32))"`
+
+## Desplegar en Render
+
+Servicio web con estos valores:
+
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:** `uvicorn server.main:app --host 0.0.0.0 --port $PORT`
+- **Variables:** `DATABASE_URL` (la *Internal Database URL* de una base PostgreSQL de Render),
+  `SECRET_KEY` y `PYTHON_VERSION` (por ejemplo `3.12.8`).
+
+También se puede desplegar con el `Dockerfile` del repositorio.
+
+## Estructura
+
+```
+server/
+  main.py        aplicación, rutas y frontend
+  auth.py        hash de contraseñas y JWT
+  database.py    conexión (SQLite o PostgreSQL)
+  models/        tablas
+  schemas/       validación de entrada y salida
+  routers/       endpoints: auth, projects, tasks
+web/             frontend (HTML, CSS, JS)
+tests/           pytest
+```
+
+## Próximos pasos
+
+- Migraciones con Alembic en lugar de `create_all`.
+- Editar tareas y administrar miembros del proyecto.
+- Despliegue en Kubernetes con CD.
