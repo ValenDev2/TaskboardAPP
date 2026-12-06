@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TaskHUD</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
@@ -31,10 +32,12 @@
 
   <div class="topbar">
     <div class="topbar-left">
+      <a href="dashboard.html" title="Mis proyectos"><img class="logo-sm" src="img/logo.svg" alt="TaskHUD" /></a>
       <a href="dashboard.html" class="back-link">← Mis proyectos</a>
       <h1 id="project-title">Cargando…</h1>
     </div>
     <div class="actions-row">
+      <button class="btn btn-ghost btn-small" id="team-btn" onclick="openTeamModal()">Equipo</button>
       <button class="btn btn-ghost btn-small hidden" id="invite-btn" onclick="openInviteModal()">Invitar</button>
       <span class="muted" id="user-label"></span>
       <button class="btn btn-ghost btn-small" onclick="logout()">Cerrar sesión</button>
@@ -58,11 +61,33 @@
           <label for="new-task-desc">Descripción (opcional)</label>
           <textarea id="new-task-desc"></textarea>
         </div>
+        <div class="field">
+          <label for="new-task-due">Fecha límite (opcional)</label>
+          <input type="date" id="new-task-due" />
+        </div>
         <div class="actions-row" style="justify-content: flex-end;">
           <button type="button" class="btn btn-ghost btn-small" onclick="toggleNewTaskForm()">Cancelar</button>
           <button type="submit" class="btn btn-primary btn-small">Crear tarea</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ── Modal: detalle / edición de una tarea ───────────────────────── -->
+  <div class="modal-overlay hidden" id="task-modal">
+    <div class="modal-box wide">
+      <div class="error-msg" id="modal-error"></div>
+      <div id="task-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ── Modal: equipo ───────────────────────────────────────────────── -->
+  <div class="modal-overlay hidden" id="team-modal">
+    <div class="modal-box wide">
+      <h2 style="font-size: 18px; margin-bottom: 14px;">Equipo</h2>
+      <div class="error-msg" id="team-error"></div>
+      <div id="team-list"></div>
+      <button class="btn btn-ghost btn-small mt-20" onclick="closeTeamModal()" style="width:100%;">Cerrar</button>
     </div>
   </div>
 

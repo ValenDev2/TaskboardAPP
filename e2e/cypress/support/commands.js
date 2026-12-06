@@ -33,6 +33,17 @@ Cypress.Commands.add("apiCreateTask", (token, projectId, title) =>
     .its("body")
 );
 
+Cypress.Commands.add("apiUpdateTask", (token, taskId, fields) =>
+  cy
+    .request({
+      method: "PATCH",
+      url: `/api/tasks/${taskId}`,
+      body: fields,
+      headers: authHeader(token),
+    })
+    .its("body")
+);
+
 Cypress.Commands.add("apiInvite", (token, projectId) =>
   cy
     .request({

@@ -14,6 +14,7 @@ erDiagram
     projects ||--o{ tasks : "contiene"
     projects ||--o{ invitations : "genera"
     users ||--o{ tasks : "crea"
+    users ||--o{ tasks : "es responsable de"
 
     users {
         int id PK
@@ -43,6 +44,8 @@ erDiagram
         string title
         string description
         string status "backlog, in_progress, in_review, done"
+        int assignee_id FK "responsable, puede ser nulo"
+        date due_date "fecha limite, puede ser nula"
         datetime created_at
         datetime updated_at
     }
@@ -61,6 +64,8 @@ erDiagram
   usuarios y proyectos (un usuario está en varios proyectos y un proyecto tiene varios
   usuarios). Acá vive el **rol** (`owner` o `member`), que es lo que decide los permisos.
 - **tasks:** las tarjetas del tablero. La columna `status` es la columna Kanban donde está.
+  `assignee_id` es el responsable (nulo = sin asignar) y `due_date` la fecha límite. Hay dos
+  claves foráneas hacia `users` (quién la creó y quién es responsable).
 - **invitations:** códigos de un solo uso. Al crearla queda `pending`; cuando alguien la usa
   para unirse pasa a `accepted` y deja de servir.
 

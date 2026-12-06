@@ -61,3 +61,26 @@ def test_downgrade_deja_la_base_vacia(url_vacia):
     engine = create_engine(url_vacia)
     assert not (TABLAS & set(inspect(engine).get_table_names()))
     engine.dispose()
+
+
+def test_la_migracion_0002_conserva_los_datos_existentes(url_vacia):
+    """Una base con datos en 0001 sube a 0002 sin perder nada."""
+    config = _config(url_vacia)
+    command.upgrade(config, "0001")
+
+    engine = create_engine(url_vacia)
+    with engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO users (id, username, email, password_hash) VALUES (1, 'ana', 'ana@x.com', 'h')"))
+        conn.execute(text("INSERT INTO projects (id, name, owner_id) VALUES (1, 'P', 1)"))
+        conn.execute(text(
+            "INSERT INTO tasks (id, project_id, created_by, title, status) "
+            "VALUES (1, 1, 1, 'Tarea vieja', 'backlog')"))
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as conn:
+        fila = conn.execute(text(
+            "SELECT title, status, assignee_id, due_date FROM tasks WHERE id = 1")).one()
+    engine.dispose()
+    assert tuple(fila) == ("Tarea vieja", "backlog", None, None)

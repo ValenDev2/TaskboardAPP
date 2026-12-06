@@ -37,3 +37,11 @@ class InvitationOut(BaseModel):
 class JoinProjectRequest(BaseModel):
     """Lo que el cliente manda para unirse a un proyecto con un código."""
     code: str
+
+
+class MemberOut(BaseModel):
+    """Un integrante del proyecto, para listar el equipo."""
+    user_id: int
+    username: str
+    role: str
+    joined_at: Optional[datetime] = None

@@ -15,4 +15,4 @@ class User(Base):
     created_at    = Column(DateTime, server_default=func.now())
 
     memberships   = relationship("ProjectMember", back_populates="user")
-    tasks_created = relationship("Task", back_populates="creator")
+    tasks_created = relationship("Task", foreign_keys="Task.created_by", back_populates="creator")
