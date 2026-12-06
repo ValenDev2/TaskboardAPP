@@ -1,6 +1,6 @@
 # schemas/project.py - Validación de datos de proyectos
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 from typing import Optional
 
@@ -9,6 +9,22 @@ class ProjectCreate(BaseModel):
     """Lo que el cliente manda para crear un proyecto."""
     name: str
     description: Optional[str] = None
+
+
+class ProjectUpdate(BaseModel):
+    """Edición parcial del proyecto: solo se cambian los campos que se mandan."""
+    name: Optional[str] = Field(default=None, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("name")
+    @classmethod
+    def nombre_valido(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            raise ValueError("El nombre no puede ser null")
+        v = v.strip()
+        if not v:
+            raise ValueError("El nombre no puede estar vacío")
+        return v
 
 
 class ProjectOut(BaseModel):

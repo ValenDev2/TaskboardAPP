@@ -37,6 +37,7 @@
       <h1 id="project-title">Cargando…</h1>
     </div>
     <div class="actions-row">
+      <button class="btn btn-ghost btn-small hidden" id="settings-btn" onclick="openSettingsModal()">Ajustes</button>
       <button class="btn btn-ghost btn-small" id="team-btn" onclick="openTeamModal()">Equipo</button>
       <button class="btn btn-ghost btn-small hidden" id="invite-btn" onclick="openInviteModal()">Invitar</button>
       <span class="muted" id="user-label"></span>
@@ -78,6 +79,38 @@
     <div class="modal-box wide">
       <div class="error-msg" id="modal-error"></div>
       <div id="task-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ── Modal: ajustes del proyecto (solo owner) ────────────────────── -->
+  <div class="modal-overlay hidden" id="settings-modal">
+    <div class="modal-box wide">
+      <h2 style="font-size: 18px; margin-bottom: 18px;">Ajustes del proyecto</h2>
+      <div class="error-msg" id="settings-error"></div>
+      <form onsubmit="handleSaveProject(event)">
+        <div class="field">
+          <label for="project-name-input">Nombre</label>
+          <input type="text" id="project-name-input" required maxlength="100" />
+        </div>
+        <div class="field">
+          <label for="project-desc-input">Descripción</label>
+          <textarea id="project-desc-input" maxlength="500"></textarea>
+        </div>
+        <div class="actions-row" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-ghost btn-small" id="settings-close" onclick="closeSettingsModal()">Cerrar</button>
+          <button type="submit" class="btn btn-primary btn-small" id="settings-save">Guardar</button>
+        </div>
+      </form>
+
+      <div class="danger-zone">
+        <h3>Borrar proyecto</h3>
+        <p class="muted">Se borran sus tareas, comentarios, miembros e invitaciones. No se puede deshacer.
+          Para confirmar, escribí el nombre del proyecto.</p>
+        <div class="field" style="margin: 12px 0;">
+          <input type="text" id="delete-confirm-input" placeholder="Nombre del proyecto" oninput="updateDeleteButton()" autocomplete="off" />
+        </div>
+        <button class="btn btn-danger btn-small" id="delete-project-btn" onclick="handleDeleteProject()" disabled>Borrar proyecto</button>
+      </div>
     </div>
   </div>
 

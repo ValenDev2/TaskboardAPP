@@ -4,6 +4,8 @@
 # GET    /projects               → listar mis proyectos (donde soy owner o member)
 # GET    /projects/{id}          → ver un proyecto específico
 # POST   /projects/{id}/invite   → generar código de invitación (solo owner)
+# PATCH  /projects/{id}          → editar nombre/descripción (solo owner)
+# DELETE /projects/{id}          → borrar el proyecto y todo lo suyo (solo owner)
 # POST   /projects/join          → unirse a un proyecto con un código
 # GET    /projects/{id}/members  → listar el equipo
 # DELETE /projects/{id}/members/{user_id} → sacar a alguien del proyecto (solo owner)
@@ -18,7 +20,7 @@ from server.models.member import ProjectMember
 from server.models.invitation import Invitation
 from server.models.task import Task
 from server.schemas.project import (
-    ProjectCreate, ProjectOut, InvitationOut, JoinProjectRequest, MemberOut
+    ProjectCreate, ProjectOut, ProjectUpdate, InvitationOut, JoinProjectRequest, MemberOut
 )
 from server.auth import get_current_user
 
@@ -219,4 +221,43 @@ def remove_member(
         Task.project_id == project_id, Task.assignee_id == user_id
     ).update({Task.assignee_id: None})
     db.delete(target)
+    db.commit()
+
+
+@router.patch("/{project_id}", response_model=ProjectOut)
+def update_project(
+    project_id: int,
+    data: ProjectUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Edita nombre y/o descripción. Solo el owner."""
+    membership = _get_membership_or_404(db, project_id, current_user.id)
+    if membership.role != "owner":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el creador puede editar el proyecto")
+
+    project = db.query(Project).filter(Project.id == project_id).first()
+    for field in data.model_fields_set:
+        setattr(project, field, getattr(data, field))
+    db.commit()
+    db.refresh(project)
+
+    out = ProjectOut.model_validate(project)
+    out.my_role = membership.role
+    return out
+
+
+@router.delete("/{project_id}", status_code=204)
+def delete_project(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Borra el proyecto con sus tareas, comentarios, miembros e invitaciones. Solo el owner."""
+    membership = _get_membership_or_404(db, project_id, current_user.id)
+    if membership.role != "owner":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el creador puede borrar el proyecto")
+
+    project = db.query(Project).filter(Project.id == project_id).first()
+    db.delete(project)  # las cascadas del modelo borran todo lo que cuelga de el
     db.commit()

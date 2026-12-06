@@ -81,6 +81,7 @@ class TaskOut(BaseModel):
     assignee_id: Optional[int] = None
     assignee_username: Optional[str] = None
     due_date: Optional[date] = None
+    comments_count: int = 0
     created_at: datetime
     updated_at: datetime
 

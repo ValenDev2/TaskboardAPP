@@ -14,6 +14,7 @@ class Project(Base):
     owner_id    = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at  = Column(DateTime, server_default=func.now())
 
-    members     = relationship("ProjectMember", back_populates="project")
-    tasks       = relationship("Task", back_populates="project")
-    invitations = relationship("Invitation", back_populates="project")
+    # cascade: al borrar el proyecto se borran tambien sus miembros, tareas e invitaciones
+    members     = relationship("ProjectMember", back_populates="project", cascade="all, delete-orphan")
+    tasks       = relationship("Task", back_populates="project", cascade="all, delete-orphan")
+    invitations = relationship("Invitation", back_populates="project", cascade="all, delete-orphan")

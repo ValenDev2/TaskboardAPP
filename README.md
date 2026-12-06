@@ -14,6 +14,7 @@ tiene permisos distintos sobre las tareas.
 - Tablero con cuatro columnas (Backlog, En curso, En revisión, Hecho) y arrastrar y soltar.
 - Tareas con responsable y fecha límite (las vencidas se marcan), edición desde el detalle y
   un panel de equipo. Un miembro puede "tomar" una tarea sin responsable.
+- Comentarios en cada tarea y ajustes del proyecto (renombrar o borrar, con confirmación).
 - Permisos por rol, validados en el servidor:
 
 | Acción | Owner | Member |
@@ -27,7 +28,10 @@ tiene permisos distintos sobre las tareas.
 | Editar tareas y fecha límite | sí | no |
 | Asignar tareas a otra persona | sí | no |
 | Tomar una tarea sin responsable (o soltar la propia) | sí | sí |
+| Comentar tareas | sí | sí |
+| Borrar comentarios | todos | solo los propios |
 | Ver el equipo | sí | sí |
+| Editar o borrar el proyecto | sí | no |
 | Quitar miembros del proyecto | sí | no |
 | Tocar una tarea que ya está en *Hecho* | sí | no |
 
@@ -150,6 +154,6 @@ Diagrama de tablas y reglas de integridad en [docs/BASE_DE_DATOS.md](docs/BASE_D
 
 ## Próximos pasos
 
-- Comentarios en tareas, feed de actividad y notificaciones.
+- Feed de actividad y notificaciones dentro de la app.
 - Recuperar contraseña y verificar el email.
 - Despliegue en Kubernetes con CD.

@@ -7,7 +7,7 @@
 #            "in_review", y "tomar" una tarea sin responsable (o soltar la propia)
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from server.database import get_db
 from server.models.user import User
@@ -65,7 +65,7 @@ def list_tasks(
     _get_membership_or_404(db, project_id, current_user.id)
     return (
         db.query(Task)
-        .options(joinedload(Task.assignee))
+        .options(joinedload(Task.assignee), selectinload(Task.comments))
         .filter(Task.project_id == project_id)
         .order_by(Task.id)
         .all()

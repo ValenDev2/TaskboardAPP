@@ -15,6 +15,8 @@ erDiagram
     projects ||--o{ invitations : "genera"
     users ||--o{ tasks : "crea"
     users ||--o{ tasks : "es responsable de"
+    tasks ||--o{ comments : "tiene"
+    users ||--o{ comments : "escribe"
 
     users {
         int id PK
@@ -49,6 +51,13 @@ erDiagram
         datetime created_at
         datetime updated_at
     }
+    comments {
+        int id PK
+        int task_id FK
+        int user_id FK
+        string body
+        datetime created_at
+    }
     invitations {
         int id PK
         int project_id FK
@@ -66,6 +75,8 @@ erDiagram
 - **tasks:** las tarjetas del tablero. La columna `status` es la columna Kanban donde está.
   `assignee_id` es el responsable (nulo = sin asignar) y `due_date` la fecha límite. Hay dos
   claves foráneas hacia `users` (quién la creó y quién es responsable).
+- **comments:** conversación de cada tarea. Los puede escribir cualquier miembro; los borra su
+  autor o el creador del proyecto.
 - **invitations:** códigos de un solo uso. Al crearla queda `pending`; cuando alguien la usa
   para unirse pasa a `accepted` y deja de servir.
 
@@ -88,6 +99,9 @@ erDiagram
   `valen@mail.com` son la misma cuenta. El email se guarda en minúsculas.
 - Los usernames solo admiten letras, números, `_`, `.` y `-` (sin `@`), así el login puede
   distinguir un email de un usuario.
+- **Borrado en cascada:** al borrar una tarea se borran sus comentarios, y al borrar un proyecto
+  se borran sus tareas, comentarios, miembros e invitaciones. Lo resuelve el modelo (SQLAlchemy),
+  en el orden correcto para que PostgreSQL no rechace el borrado.
 - Las claves foráneas impiden, por ejemplo, crear una tarea en un proyecto inexistente.
 - Los permisos (quién crea, mueve o borra tareas) se validan en el servidor, no en el
   frontend.

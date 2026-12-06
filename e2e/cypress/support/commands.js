@@ -44,6 +44,17 @@ Cypress.Commands.add("apiUpdateTask", (token, taskId, fields) =>
     .its("body")
 );
 
+Cypress.Commands.add("apiComment", (token, taskId, body) =>
+  cy
+    .request({
+      method: "POST",
+      url: `/api/tasks/${taskId}/comments`,
+      body: { body },
+      headers: authHeader(token),
+    })
+    .its("body")
+);
+
 Cypress.Commands.add("apiInvite", (token, projectId) =>
   cy
     .request({

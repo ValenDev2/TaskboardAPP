@@ -27,6 +27,14 @@ class Task(Base):
     creator  = relationship("User", foreign_keys=[created_by], back_populates="tasks_created")
     assignee = relationship("User", foreign_keys=[assignee_id])
 
+    # al borrar la tarea se borran sus comentarios
+    comments = relationship("Comment", back_populates="task", cascade="all, delete-orphan",
+                            order_by="Comment.id")
+
+    @property
+    def comments_count(self):
+        return len(self.comments)
+
     @property
     def assignee_username(self):
         return self.assignee.username if self.assignee else None
