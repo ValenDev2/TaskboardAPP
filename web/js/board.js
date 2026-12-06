@@ -1,9 +1,12 @@
 // board.js - Logica del tablero Kanban
 //
-// Permisos de movimiento:
-//   Owner  - puede arrastrar a cualquier columna
-//   Member - puede arrastrar a "in_progress" (la toma) o "in_review" (la manda a revisar)
-//            NO puede mover a "backlog" (para atras) ni a "done" (decide el owner)
+// Permisos:
+//   Owner  - crea, edita y elimina tareas, las asigna a cualquier miembro,
+//            las arrastra a cualquier columna y gestiona el equipo
+//   Member - arrastra a "in_progress" o "in_review" (NO a "backlog" ni a "done"),
+//            puede "tomar" una tarea sin responsable y soltar la que tiene
+//            asignada. El owner decide si el trabajo esta bien.
+// El servidor valida todo esto; el frontend solo evita mostrar acciones que fallarian.
 
 if (!Api.getToken()) {
   window.location.href = "index.html";
@@ -22,11 +25,25 @@ const COLUMNS = [
 // Estados a los que un member puede mover tareas
 const MEMBER_ALLOWED = ["in_progress", "in_review"];
 
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
 let currentUserRole = null;
+let currentUserId = null;
 let allTasks = [];
+let members = [];
+
+const isOwner = () => currentUserRole === "owner";
 
 function showError(message) {
   const box = document.getElementById("error-box");
+  box.textContent = message;
+  box.classList.add("visible");
+  setTimeout(() => box.classList.remove("visible"), 4000);
+}
+
+/** Error dentro de un modal (el aviso de arriba queda tapado por el fondo). */
+function showModalError(boxId, message) {
+  const box = document.getElementById(boxId);
   box.textContent = message;
   box.classList.add("visible");
   setTimeout(() => box.classList.remove("visible"), 4000);
@@ -43,6 +60,41 @@ function logout() {
   window.location.href = "index.html";
 }
 
+// -- Fechas --
+// due_date llega como "YYYY-MM-DD". Se compara como texto con la fecha local de hoy
+// para evitar corrimientos por zona horaria.
+function todayString() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function formatDue(dueDate) {
+  const [, month, day] = dueDate.split("-");
+  return `${parseInt(day, 10)} ${MONTHS[parseInt(month, 10) - 1]}`;
+}
+
+function dueBadge(task) {
+  if (!task.due_date) return "";
+  const today = todayString();
+  let cls = "";
+  let label = formatDue(task.due_date);
+  if (task.status !== "done") {
+    if (task.due_date < today) { cls = "overdue"; label += " (vencida)"; }
+    else if (task.due_date === today) { cls = "today"; label = "Hoy"; }
+  }
+  return `<span class="task-due ${cls}">${label}</span>`;
+}
+
+function assigneeChip(task) {
+  if (!task.assignee_id) {
+    return `<span class="task-assignee unassigned"><span class="avatar"></span>Sin asignar</span>`;
+  }
+  const name = escapeHtml(task.assignee_username || "?");
+  return `<span class="task-assignee"><span class="avatar">${name.charAt(0)}</span>${name}</span>`;
+}
+
+// -- Render del tablero --
 function renderColumns() {
   const board = document.getElementById("board");
   board.innerHTML = COLUMNS.map((col) => `
@@ -55,7 +107,7 @@ function renderColumns() {
            ondragover="handleDragOver(event)"
            ondrop="handleDrop(event, '${col.status}')">
       </div>
-      ${col.status === "backlog" && currentUserRole === "owner" ? `
+      ${col.status === "backlog" && isOwner() ? `
         <button class="btn btn-ghost btn-small add-task-btn" onclick="toggleNewTaskForm()">
           + Nueva tarea
         </button>
@@ -76,20 +128,31 @@ function renderTasks() {
       return;
     }
 
-    container.innerHTML = tasksInColumn.map((task) => `
+    container.innerHTML = tasksInColumn.map((task) => {
+      const canTake = !task.assignee_id && task.status !== "done";
+      return `
       <div class="task-card"
            draggable="true"
+           onclick="openTaskModal(${task.id})"
            ondragstart="handleDragStart(event, ${task.id})">
         <p class="task-title">${escapeHtml(task.title)}</p>
         ${task.description ? `<p class="task-desc">${escapeHtml(task.description)}</p>` : ""}
+        <div class="task-meta">${assigneeChip(task)}${dueBadge(task)}</div>
         <div class="task-footer">
-          ${currentUserRole === "owner" ? `
+          ${canTake ? `<button class="task-take" onclick="handleTake(event, ${task.id})">Tomar</button>` : "<span></span>"}
+          ${isOwner() ? `
             <button class="task-delete" onclick="handleDeleteTask(event, ${task.id})" title="Eliminar">x</button>
           ` : ""}
         </div>
-      </div>
-    `).join("");
+      </div>`;
+    }).join("");
   });
+}
+
+/** Reemplaza una tarea en memoria por la version que devolvio el servidor. */
+function replaceTask(updated) {
+  allTasks = allTasks.map((t) => (t.id === updated.id ? updated : t));
+  renderTasks();
 }
 
 // -- Drag and drop --
@@ -112,7 +175,7 @@ async function handleDrop(event, newStatus) {
   if (!task || task.status === newStatus) return;
 
   // Validacion en el frontend (el backend tambien valida)
-  if (currentUserRole !== "owner" && !MEMBER_ALLOWED.includes(newStatus)) {
+  if (!isOwner() && !MEMBER_ALLOWED.includes(newStatus)) {
     showError("Solo podés mover tareas a 'En curso' o 'En revision'");
     draggedTaskId = null;
     return;
@@ -138,13 +201,15 @@ async function handleCreateTask(event) {
   event.preventDefault();
   const title = document.getElementById("new-task-title").value;
   const description = document.getElementById("new-task-desc").value;
+  const dueDate = document.getElementById("new-task-due").value;
 
   try {
-    const task = await Api.createTask(PROJECT_ID, title, description || null, "backlog");
+    const task = await Api.createTask(PROJECT_ID, title, description || null, "backlog", dueDate || null);
     allTasks.push(task);
     renderTasks();
     document.getElementById("new-task-title").value = "";
     document.getElementById("new-task-desc").value = "";
+    document.getElementById("new-task-due").value = "";
     toggleNewTaskForm();
   } catch (err) {
     showError(err.message);
@@ -162,6 +227,170 @@ async function handleDeleteTask(event, taskId) {
     renderTasks();
   } catch (err) {
     showError(err.message);
+  }
+}
+
+// -- Tomar / soltar una tarea --
+async function handleTake(event, taskId) {
+  event.stopPropagation();
+  try {
+    replaceTask(await Api.assignTask(taskId, currentUserId));
+  } catch (err) {
+    showError(err.message);
+  }
+}
+
+// -- Detalle y edicion de una tarea --
+function closeTaskModal() {
+  document.getElementById("task-modal").classList.add("hidden");
+}
+
+function openTaskModal(taskId) {
+  const task = allTasks.find((t) => t.id === taskId);
+  if (!task) return;
+
+  const body = document.getElementById("task-modal-body");
+  document.getElementById("modal-error").classList.remove("visible");
+
+  if (isOwner()) {
+    const options = [`<option value="">Sin asignar</option>`]
+      .concat(members.map((m) =>
+        `<option value="${m.user_id}" ${m.user_id === task.assignee_id ? "selected" : ""}>${escapeHtml(m.username)}</option>`
+      )).join("");
+
+    body.innerHTML = `
+      <h2 style="font-size: 18px; margin-bottom: 18px;">Editar tarea</h2>
+      <form onsubmit="handleSaveTask(event, ${task.id})">
+        <div class="field">
+          <label for="edit-title">Título</label>
+          <input type="text" id="edit-title" required maxlength="200" value="${escapeHtml(task.title).replace(/"/g, "&quot;")}" />
+        </div>
+        <div class="field">
+          <label for="edit-desc">Descripción</label>
+          <textarea id="edit-desc" maxlength="2000">${escapeHtml(task.description || "")}</textarea>
+        </div>
+        <div class="field">
+          <label for="edit-due">Fecha límite</label>
+          <input type="date" id="edit-due" value="${task.due_date || ""}" />
+        </div>
+        <div class="field">
+          <label for="edit-assignee">Responsable</label>
+          <select id="edit-assignee">${options}</select>
+        </div>
+        <div class="actions-row" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-ghost btn-small" id="task-modal-close" onclick="closeTaskModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-small" id="task-save">Guardar</button>
+        </div>
+      </form>`;
+  } else {
+    const mine = task.assignee_id === currentUserId;
+    const canAct = task.status !== "done" && (!task.assignee_id || mine);
+    const action = !canAct ? "" : mine
+      ? `<button class="btn btn-ghost btn-small" id="task-release" onclick="handleRelease(${task.id})">Soltar tarea</button>`
+      : `<button class="btn btn-primary btn-small" id="task-take" onclick="handleTakeFromModal(${task.id})">Tomar tarea</button>`;
+
+    body.innerHTML = `
+      <h2 style="font-size: 18px;">${escapeHtml(task.title)}</h2>
+      <div class="detail-label">Descripción</div>
+      <p class="detail-text">${task.description ? escapeHtml(task.description) : "Sin descripción"}</p>
+      <div class="detail-label">Responsable</div>
+      <div>${assigneeChip(task)}</div>
+      <div class="detail-label">Fecha límite</div>
+      <div>${task.due_date ? dueBadge(task) : '<span class="muted">Sin fecha</span>'}</div>
+      <div class="actions-row" style="justify-content: flex-end; margin-top: 22px;">
+        <button class="btn btn-ghost btn-small" id="task-modal-close" onclick="closeTaskModal()">Cerrar</button>
+        ${action}
+      </div>`;
+  }
+
+  document.getElementById("task-modal").classList.remove("hidden");
+}
+
+async function handleSaveTask(event, taskId) {
+  event.preventDefault();
+  const task = allTasks.find((t) => t.id === taskId);
+  const newAssignee = document.getElementById("edit-assignee").value;
+  const assigneeId = newAssignee === "" ? null : parseInt(newAssignee, 10);
+
+  try {
+    let updated = await Api.updateTask(taskId, {
+      title: document.getElementById("edit-title").value,
+      description: document.getElementById("edit-desc").value || null,
+      due_date: document.getElementById("edit-due").value || null,
+    });
+    if (assigneeId !== task.assignee_id) {
+      updated = await Api.assignTask(taskId, assigneeId);
+    }
+    replaceTask(updated);
+    closeTaskModal();
+  } catch (err) {
+    showModalError("modal-error", err.message);
+  }
+}
+
+async function handleTakeFromModal(taskId) {
+  try {
+    replaceTask(await Api.assignTask(taskId, currentUserId));
+    closeTaskModal();
+  } catch (err) {
+    showModalError("modal-error", err.message);
+  }
+}
+
+async function handleRelease(taskId) {
+  try {
+    replaceTask(await Api.assignTask(taskId, null));
+    closeTaskModal();
+  } catch (err) {
+    showModalError("modal-error", err.message);
+  }
+}
+
+// -- Equipo --
+function renderTeam() {
+  const list = document.getElementById("team-list");
+  list.innerHTML = members.map((m) => {
+    const name = escapeHtml(m.username);
+    const owner = m.role === "owner";
+    return `
+      <div class="member-row">
+        <span class="avatar">${name.charAt(0)}</span>
+        <span class="member-name">${name}${m.user_id === currentUserId ? ' <span class="muted">(vos)</span>' : ""}</span>
+        <span class="member-role ${owner ? "owner" : ""}">${owner ? "Creador" : "Miembro"}</span>
+        ${isOwner() && !owner ? `<button class="member-remove" onclick="handleRemoveMember(${m.user_id})">Quitar</button>` : ""}
+      </div>`;
+  }).join("");
+}
+
+async function openTeamModal() {
+  document.getElementById("team-error").classList.remove("visible");
+  try {
+    members = await Api.listMembers(PROJECT_ID);
+  } catch (err) {
+    showError(err.message);
+    return;
+  }
+  renderTeam();
+  document.getElementById("team-modal").classList.remove("hidden");
+}
+
+function closeTeamModal() {
+  document.getElementById("team-modal").classList.add("hidden");
+}
+
+async function handleRemoveMember(userId) {
+  const member = members.find((m) => m.user_id === userId);
+  if (!confirm(`Quitar a ${member.username} del proyecto? Sus tareas quedan sin responsable.`)) return;
+
+  try {
+    await Api.removeMember(PROJECT_ID, userId);
+    members = members.filter((m) => m.user_id !== userId);
+    // Sus tareas quedaron sin responsable en el servidor: se refresca el tablero
+    allTasks = await Api.listTasks(PROJECT_ID);
+    renderTeam();
+    renderTasks();
+  } catch (err) {
+    showModalError("team-error", err.message);
   }
 }
 
@@ -184,19 +413,22 @@ function copyInviteCode() {
 // -- Carga inicial --
 async function loadBoard() {
   try {
-    const [project, user, tasks] = await Promise.all([
+    const [project, user, tasks, team] = await Promise.all([
       Api.request(`/projects/${PROJECT_ID}`),
       Api.getMe(),
       Api.listTasks(PROJECT_ID),
+      Api.listMembers(PROJECT_ID),
     ]);
 
     currentUserRole = project.my_role;
+    currentUserId = user.id;
     allTasks = tasks;
+    members = team;
 
     document.getElementById("project-title").textContent = project.name;
     document.getElementById("user-label").textContent = user.username;
 
-    if (currentUserRole === "owner") {
+    if (isOwner()) {
       document.getElementById("invite-btn").classList.remove("hidden");
     }
 

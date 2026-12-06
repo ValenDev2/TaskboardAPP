@@ -8,18 +8,46 @@
 # Kubernetes). Se elige solo segun el valor de DATABASE_URL.
 
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from server.config import settings
 
-database_url = settings.DATABASE_URL
 
-# Render entrega "postgres://" y otros proveedores "postgresql://".
-# Se fija el driver (psycopg2) de forma explicita: asi no depende del driver
-# por defecto de la version de SQLAlchemy instalada.
-for prefix in ("postgres://", "postgresql://"):
-    if database_url.startswith(prefix):
-        database_url = "postgresql+psycopg2://" + database_url[len(prefix):]
-        break
+def normalize_database_url(raw: str) -> str:
+    """Limpia y valida DATABASE_URL.
+
+    Tolera lo que suele salir de un copy-paste (comillas, espacios, "psql '...'" o
+    "DATABASE_URL=...") y fija el driver psycopg2 para PostgreSQL. Render entrega
+    "postgres://" y otros proveedores "postgresql://"; se fija el driver de forma
+    explicita para no depender del que traiga por defecto la version de SQLAlchemy.
+    """
+    url = (raw or "").strip()
+    if url.lower().startswith("psql "):
+        url = url[5:].strip()
+    if url.upper().startswith("DATABASE_URL="):
+        url = url.split("=", 1)[1].strip()
+    url = url.strip("\"'").strip()
+
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg2://" + url[len(prefix):]
+            break
+
+    try:
+        make_url(url)
+    except ArgumentError:
+        # Nunca se imprime el valor: puede contener la contrasena
+        raise RuntimeError(
+            "DATABASE_URL no tiene formato de URL valido. Debe verse como "
+            "postgresql://usuario:clave@host/base (sin comillas, sin 'psql' y sin "
+            "'DATABASE_URL=' adelante) o sqlite:///./taskboard.db. "
+            f"Valor recibido: {len(raw or '')} caracteres, empieza con {(raw or '')[:6]!r}."
+        ) from None
+    return url
+
+
+database_url = normalize_database_url(settings.DATABASE_URL)
 
 # check_same_thread=False es necesario solo para SQLite con FastAPI.
 # Postgres no lo entiende y falla si se lo pasamos.

@@ -90,15 +90,39 @@ const Api = {
     return this.request(`/projects/${projectId}/invite`, { method: "POST" });
   },
 
+  listMembers(projectId) {
+    return this.request(`/projects/${projectId}/members`);
+  },
+
+  removeMember(projectId, userId) {
+    return this.request(`/projects/${projectId}/members/${userId}`, { method: "DELETE" });
+  },
+
   // ── Tareas ──────────────────────────────────────────────────────────
   listTasks(projectId) {
     return this.request(`/projects/${projectId}/tasks`);
   },
 
-  createTask(projectId, title, description, status = "backlog") {
+  createTask(projectId, title, description, status = "backlog", dueDate = null) {
     return this.request(`/projects/${projectId}/tasks`, {
       method: "POST",
-      body: JSON.stringify({ title, description, status }),
+      body: JSON.stringify({ title, description, status, due_date: dueDate }),
+    });
+  },
+
+  /** Edita titulo, descripcion y/o fecha limite (solo owner). */
+  updateTask(taskId, fields) {
+    return this.request(`/tasks/${taskId}`, {
+      method: "PATCH",
+      body: JSON.stringify(fields),
+    });
+  },
+
+  /** userId = null deja la tarea sin responsable. */
+  assignTask(taskId, userId) {
+    return this.request(`/tasks/${taskId}/assignee`, {
+      method: "PATCH",
+      body: JSON.stringify({ user_id: userId }),
     });
   },
 

@@ -1,6 +1,6 @@
 # models/task.py - Tabla de tareas
 
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Date
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from server.database import Base
@@ -16,8 +16,17 @@ class Task(Base):
     title       = Column(String, nullable=False)
     description = Column(String, nullable=True)
     status      = Column(String, nullable=False, default="backlog")
+    # Responsable de la tarea (nullable: puede estar sin asignar) y fecha limite
+    assignee_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    due_date    = Column(Date, nullable=True)
     created_at  = Column(DateTime, server_default=func.now())
     updated_at  = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
-    project = relationship("Project", back_populates="tasks")
-    creator = relationship("User",    back_populates="tasks_created")
+    project  = relationship("Project", back_populates="tasks")
+    # Hay dos claves foraneas hacia users (created_by y assignee_id): se aclara cual usa cada relacion
+    creator  = relationship("User", foreign_keys=[created_by], back_populates="tasks_created")
+    assignee = relationship("User", foreign_keys=[assignee_id])
+
+    @property
+    def assignee_username(self):
+        return self.assignee.username if self.assignee else None

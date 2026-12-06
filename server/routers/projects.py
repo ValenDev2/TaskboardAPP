@@ -5,6 +5,8 @@
 # GET    /projects/{id}          → ver un proyecto específico
 # POST   /projects/{id}/invite   → generar código de invitación (solo owner)
 # POST   /projects/join          → unirse a un proyecto con un código
+# GET    /projects/{id}/members  → listar el equipo
+# DELETE /projects/{id}/members/{user_id} → sacar a alguien del proyecto (solo owner)
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -14,8 +16,9 @@ from server.models.user import User
 from server.models.project import Project
 from server.models.member import ProjectMember
 from server.models.invitation import Invitation
+from server.models.task import Task
 from server.schemas.project import (
-    ProjectCreate, ProjectOut, InvitationOut, JoinProjectRequest
+    ProjectCreate, ProjectOut, InvitationOut, JoinProjectRequest, MemberOut
 )
 from server.auth import get_current_user
 
@@ -168,3 +171,52 @@ def join_project(
     out = ProjectOut.model_validate(membership.project)
     out.my_role = "member"
     return out
+
+
+@router.get("/{project_id}/members", response_model=list[MemberOut])
+def list_members(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Lista a las personas del proyecto. Cualquier miembro puede verla."""
+    _get_membership_or_404(db, project_id, current_user.id)
+    rows = (
+        db.query(ProjectMember, User)
+        .join(User, User.id == ProjectMember.user_id)
+        .filter(ProjectMember.project_id == project_id)
+        .order_by(ProjectMember.id)
+        .all()
+    )
+    return [
+        MemberOut(user_id=u.id, username=u.username, role=m.role, joined_at=m.joined_at)
+        for m, u in rows
+    ]
+
+
+@router.delete("/{project_id}/members/{user_id}", status_code=204)
+def remove_member(
+    project_id: int,
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """El owner saca a un miembro. Sus tareas quedan sin responsable."""
+    membership = _get_membership_or_404(db, project_id, current_user.id)
+    if membership.role != "owner":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el creador puede quitar miembros")
+
+    target = db.query(ProjectMember).filter(
+        ProjectMember.project_id == project_id,
+        ProjectMember.user_id == user_id
+    ).first()
+    if not target:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Esa persona no es miembro del proyecto")
+    if target.role == "owner":
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "No se puede quitar al creador del proyecto")
+
+    db.query(Task).filter(
+        Task.project_id == project_id, Task.assignee_id == user_id
+    ).update({Task.assignee_id: None})
+    db.delete(target)
+    db.commit()

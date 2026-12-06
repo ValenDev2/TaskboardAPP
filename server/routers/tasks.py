@@ -1,18 +1,19 @@
 # routers/tasks.py - Endpoints de tareas
 #
-# Permisos de movimiento:
-#   Owner  - mover a cualquier estado, crear y eliminar tareas
-#   Member - solo puede mover tareas que NO esten en "done"
-#            y solo hacia "in_progress" o "in_review"
+# Permisos:
+#   Owner  - crear, editar y eliminar tareas, asignarlas a cualquier miembro y
+#            moverlas a cualquier estado
+#   Member - mover tareas que NO esten en "done", solo hacia "in_progress" o
+#            "in_review", y "tomar" una tarea sin responsable (o soltar la propia)
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from server.database import get_db
 from server.models.user import User
 from server.models.task import Task
 from server.models.member import ProjectMember
-from server.schemas.task import TaskCreate, TaskUpdateStatus, TaskOut
+from server.schemas.task import TaskAssign, TaskCreate, TaskOut, TaskUpdate, TaskUpdateStatus
 from server.auth import get_current_user
 
 router = APIRouter()
@@ -46,7 +47,8 @@ def create_task(
         created_by=current_user.id,
         title=data.title,
         description=data.description,
-        status=data.status
+        status=data.status,
+        due_date=data.due_date
     )
     db.add(task)
     db.commit()
@@ -61,7 +63,13 @@ def list_tasks(
     current_user: User = Depends(get_current_user)
 ):
     _get_membership_or_404(db, project_id, current_user.id)
-    return db.query(Task).filter(Task.project_id == project_id).all()
+    return (
+        db.query(Task)
+        .options(joinedload(Task.assignee))
+        .filter(Task.project_id == project_id)
+        .order_by(Task.id)
+        .all()
+    )
 
 
 @router.patch("/tasks/{task_id}/status", response_model=TaskOut)
@@ -95,6 +103,80 @@ def update_task_status(
     db.commit()
     db.refresh(task)
     return task
+
+
+def _get_task_or_404(db: Session, task_id: int) -> Task:
+    task = db.query(Task).filter(Task.id == task_id).first()
+    if not task:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tarea no encontrada")
+    return task
+
+
+@router.patch("/tasks/{task_id}", response_model=TaskOut)
+def update_task(
+    task_id: int,
+    data: TaskUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Edita título, descripción o fecha límite. Solo el creador del proyecto."""
+    task = _get_task_or_404(db, task_id)
+    membership = _get_membership_or_404(db, task.project_id, current_user.id)
+    if membership.role != "owner":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el creador puede editar tareas")
+
+    # model_fields_set distingue "no mandado" de "mandado como null"
+    for field in data.model_fields_set:
+        setattr(task, field, getattr(data, field))
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+@router.patch("/tasks/{task_id}/assignee", response_model=TaskOut)
+def assign_task(
+    task_id: int,
+    data: TaskAssign,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Asigna la tarea.
+
+    Owner: la asigna, reasigna o libera, siempre a un miembro del proyecto.
+    Member: solo puede "tomar" una tarea sin responsable o soltar la que ya tiene
+            asignada; despues el owner decide si el trabajo esta bien.
+    """
+    task = _get_task_or_404(db, task_id)
+    membership = _get_membership_or_404(db, task.project_id, current_user.id)
+
+    if membership.role == "owner":
+        if data.user_id is not None:
+            _get_membership_or_404_for_assignee(db, task.project_id, data.user_id)
+    else:
+        if task.status == "done":
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, "No podés cambiar el responsable de una tarea completada"
+            )
+        toma_una_libre = data.user_id == current_user.id and task.assignee_id in (None, current_user.id)
+        suelta_la_suya = data.user_id is None and task.assignee_id == current_user.id
+        if not (toma_una_libre or suelta_la_suya):
+            if data.user_id == current_user.id:
+                raise HTTPException(status.HTTP_403_FORBIDDEN, "La tarea ya tiene responsable")
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el creador puede reasignar tareas")
+
+    task.assignee_id = data.user_id
+    db.commit()
+    db.refresh(task)
+    return task
+
+
+def _get_membership_or_404_for_assignee(db: Session, project_id: int, user_id: int) -> None:
+    exists = db.query(ProjectMember).filter(
+        ProjectMember.project_id == project_id,
+        ProjectMember.user_id == user_id
+    ).first()
+    if not exists:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Esa persona no es miembro del proyecto")
 
 
 @router.delete("/tasks/{task_id}", status_code=204)

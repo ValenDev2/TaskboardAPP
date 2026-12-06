@@ -12,6 +12,8 @@ tiene permisos distintos sobre las tareas.
 - Registro e inicio de sesión con JWT y contraseñas hasheadas con bcrypt.
 - Proyectos con invitación por código de un solo uso.
 - Tablero con cuatro columnas (Backlog, En curso, En revisión, Hecho) y arrastrar y soltar.
+- Tareas con responsable y fecha límite (las vencidas se marcan), edición desde el detalle y
+  un panel de equipo. Un miembro puede "tomar" una tarea sin responsable.
 - Permisos por rol, validados en el servidor:
 
 | Acción | Owner | Member |
@@ -22,6 +24,11 @@ tiene permisos distintos sobre las tareas.
 | Mover a cualquier columna | sí | no |
 | Mover a *En curso* o *En revisión* | sí | sí |
 | Pasar a *Hecho* | sí | no |
+| Editar tareas y fecha límite | sí | no |
+| Asignar tareas a otra persona | sí | no |
+| Tomar una tarea sin responsable (o soltar la propia) | sí | sí |
+| Ver el equipo | sí | sí |
+| Quitar miembros del proyecto | sí | no |
 | Tocar una tarea que ya está en *Hecho* | sí | no |
 
 El flujo buscado: el member toma una tarea y la manda a revisión; el owner decide cuándo está hecha.
@@ -143,5 +150,6 @@ Diagrama de tablas y reglas de integridad en [docs/BASE_DE_DATOS.md](docs/BASE_D
 
 ## Próximos pasos
 
-- Editar tareas y administrar miembros del proyecto.
+- Comentarios en tareas, feed de actividad y notificaciones.
+- Recuperar contraseña y verificar el email.
 - Despliegue en Kubernetes con CD.
