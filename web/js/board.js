@@ -2,7 +2,8 @@
 //
 // Permisos:
 //   Owner  - crea, edita y elimina tareas, las asigna a cualquier miembro,
-//            las arrastra a cualquier columna y gestiona el equipo
+//            las arrastra a cualquier columna, gestiona el equipo y el proyecto
+//   Todos  - comentan las tareas (borra el autor o el owner)
 //   Member - arrastra a "in_progress" o "in_review" (NO a "backlog" ni a "done"),
 //            puede "tomar" una tarea sin responsable y soltar la que tiene
 //            asignada. El owner decide si el trabajo esta bien.
@@ -31,6 +32,7 @@ let currentUserRole = null;
 let currentUserId = null;
 let allTasks = [];
 let members = [];
+let currentProject = null;
 
 const isOwner = () => currentUserRole === "owner";
 
@@ -94,6 +96,12 @@ function assigneeChip(task) {
   return `<span class="task-assignee"><span class="avatar">${name.charAt(0)}</span>${name}</span>`;
 }
 
+function commentsChip(task) {
+  const n = task.comments_count || 0;
+  if (!n) return "";
+  return `<span class="task-comments">${n} ${n === 1 ? "comentario" : "comentarios"}</span>`;
+}
+
 // -- Render del tablero --
 function renderColumns() {
   const board = document.getElementById("board");
@@ -137,7 +145,7 @@ function renderTasks() {
            ondragstart="handleDragStart(event, ${task.id})">
         <p class="task-title">${escapeHtml(task.title)}</p>
         ${task.description ? `<p class="task-desc">${escapeHtml(task.description)}</p>` : ""}
-        <div class="task-meta">${assigneeChip(task)}${dueBadge(task)}</div>
+        <div class="task-meta">${assigneeChip(task)}${dueBadge(task)}${commentsChip(task)}</div>
         <div class="task-footer">
           ${canTake ? `<button class="task-take" onclick="handleTake(event, ${task.id})">Tomar</button>` : "<span></span>"}
           ${isOwner() ? `
@@ -281,7 +289,8 @@ function openTaskModal(taskId) {
           <button type="button" class="btn btn-ghost btn-small" id="task-modal-close" onclick="closeTaskModal()">Cancelar</button>
           <button type="submit" class="btn btn-primary btn-small" id="task-save">Guardar</button>
         </div>
-      </form>`;
+      </form>
+      ${commentsSectionHtml(task.id)}`;
   } else {
     const mine = task.assignee_id === currentUserId;
     const canAct = task.status !== "done" && (!task.assignee_id || mine);
@@ -300,10 +309,96 @@ function openTaskModal(taskId) {
       <div class="actions-row" style="justify-content: flex-end; margin-top: 22px;">
         <button class="btn btn-ghost btn-small" id="task-modal-close" onclick="closeTaskModal()">Cerrar</button>
         ${action}
-      </div>`;
+      </div>
+      ${commentsSectionHtml(task.id)}`;
   }
 
   document.getElementById("task-modal").classList.remove("hidden");
+  loadComments(task.id);
+}
+
+// -- Comentarios --
+function commentsSectionHtml(taskId) {
+  return `
+    <div class="comments">
+      <div class="detail-label">Comentarios</div>
+      <div id="comments-list"><p class="muted">Cargando…</p></div>
+      <div class="comment-form">
+        <textarea id="comment-input" maxlength="1000" placeholder="Escribí un comentario"></textarea>
+        <button type="button" class="btn btn-primary btn-small" id="comment-send" onclick="handleComment(${taskId})">Comentar</button>
+      </div>
+    </div>`;
+}
+
+/** created_at llega sin zona horaria (es UTC): se marca como UTC y se muestra en hora local. */
+function formatCommentDate(createdAt) {
+  const hasZone = /(Z|[+-]\d\d:?\d\d)$/.test(createdAt);
+  const d = new Date(hasZone ? createdAt : createdAt + "Z");
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function renderComments(comments) {
+  const list = document.getElementById("comments-list");
+  if (!list) return;
+  if (comments.length === 0) {
+    list.innerHTML = `<p class="muted" style="padding: 10px 0;">Todavía no hay comentarios.</p>`;
+    return;
+  }
+  list.innerHTML = comments.map((c) => `
+    <div class="comment">
+      <div class="comment-head">
+        <span class="comment-author">${escapeHtml(c.username)}</span>
+        <span class="comment-date">${formatCommentDate(c.created_at)}</span>
+        ${c.user_id === currentUserId || isOwner()
+          ? `<button class="comment-delete" onclick="handleDeleteComment(${c.id}, ${c.task_id})" title="Borrar">x</button>`
+          : ""}
+      </div>
+      <p class="comment-body">${escapeHtml(c.body)}</p>
+    </div>`).join("");
+}
+
+async function loadComments(taskId) {
+  try {
+    renderComments(await Api.listComments(taskId));
+  } catch (err) {
+    showModalError("modal-error", err.message);
+  }
+}
+
+/** Mantiene el contador de la tarjeta al dia sin recargar todo el tablero. */
+function setCommentsCount(taskId, count) {
+  const task = allTasks.find((t) => t.id === taskId);
+  if (task) {
+    task.comments_count = count;
+    renderTasks();
+  }
+}
+
+async function handleComment(taskId) {
+  const input = document.getElementById("comment-input");
+  const body = input.value.trim();
+  if (!body) return;
+  try {
+    await Api.createComment(taskId, body);
+    input.value = "";
+    const comments = await Api.listComments(taskId);
+    renderComments(comments);
+    setCommentsCount(taskId, comments.length);
+  } catch (err) {
+    showModalError("modal-error", err.message);
+  }
+}
+
+async function handleDeleteComment(commentId, taskId) {
+  try {
+    await Api.deleteComment(commentId);
+    const comments = await Api.listComments(taskId);
+    renderComments(comments);
+    setCommentsCount(taskId, comments.length);
+  } catch (err) {
+    showModalError("modal-error", err.message);
+  }
 }
 
 async function handleSaveTask(event, taskId) {
@@ -394,6 +489,49 @@ async function handleRemoveMember(userId) {
   }
 }
 
+// -- Ajustes del proyecto (solo owner) --
+function openSettingsModal() {
+  document.getElementById("settings-error").classList.remove("visible");
+  document.getElementById("project-name-input").value = currentProject.name;
+  document.getElementById("project-desc-input").value = currentProject.description || "";
+  document.getElementById("delete-confirm-input").value = "";
+  updateDeleteButton();
+  document.getElementById("settings-modal").classList.remove("hidden");
+}
+
+function closeSettingsModal() {
+  document.getElementById("settings-modal").classList.add("hidden");
+}
+
+async function handleSaveProject(event) {
+  event.preventDefault();
+  try {
+    currentProject = await Api.updateProject(PROJECT_ID, {
+      name: document.getElementById("project-name-input").value,
+      description: document.getElementById("project-desc-input").value || null,
+    });
+    document.getElementById("project-title").textContent = currentProject.name;
+    closeSettingsModal();
+  } catch (err) {
+    showModalError("settings-error", err.message);
+  }
+}
+
+/** El boton de borrar solo se habilita al escribir el nombre exacto del proyecto. */
+function updateDeleteButton() {
+  const typed = document.getElementById("delete-confirm-input").value;
+  document.getElementById("delete-project-btn").disabled = typed !== currentProject.name;
+}
+
+async function handleDeleteProject() {
+  try {
+    await Api.deleteProject(PROJECT_ID);
+    window.location.href = "dashboard.html";
+  } catch (err) {
+    showModalError("settings-error", err.message);
+  }
+}
+
 // -- Invitaciones --
 async function handleInvite() {
   try {
@@ -420,6 +558,7 @@ async function loadBoard() {
       Api.listMembers(PROJECT_ID),
     ]);
 
+    currentProject = project;
     currentUserRole = project.my_role;
     currentUserId = user.id;
     allTasks = tasks;
@@ -430,6 +569,7 @@ async function loadBoard() {
 
     if (isOwner()) {
       document.getElementById("invite-btn").classList.remove("hidden");
+      document.getElementById("settings-btn").classList.remove("hidden");
     }
 
     renderColumns();

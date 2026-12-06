@@ -90,6 +90,17 @@ const Api = {
     return this.request(`/projects/${projectId}/invite`, { method: "POST" });
   },
 
+  updateProject(projectId, fields) {
+    return this.request(`/projects/${projectId}`, {
+      method: "PATCH",
+      body: JSON.stringify(fields),
+    });
+  },
+
+  deleteProject(projectId) {
+    return this.request(`/projects/${projectId}`, { method: "DELETE" });
+  },
+
   listMembers(projectId) {
     return this.request(`/projects/${projectId}/members`);
   },
@@ -131,6 +142,22 @@ const Api = {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
+  },
+
+  // ── Comentarios ─────────────────────────────────────────────────────
+  listComments(taskId) {
+    return this.request(`/tasks/${taskId}/comments`);
+  },
+
+  createComment(taskId, body) {
+    return this.request(`/tasks/${taskId}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    });
+  },
+
+  deleteComment(commentId) {
+    return this.request(`/comments/${commentId}`, { method: "DELETE" });
   },
 
   deleteTask(taskId) {

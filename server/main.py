@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 import server.models  # noqa: F401  (registra los modelos para que Base los conozca)
 from server.db_migrate import run_migrations
-from server.routers import auth, projects, tasks
+from server.routers import auth, comments, projects, tasks
 
 
 @asynccontextmanager
@@ -43,6 +43,7 @@ app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
 # Las rutas de tasks ya incluyen /projects/{id}/tasks y /tasks/{id}
 app.include_router(tasks.router, prefix="/api", tags=["tasks"])
+app.include_router(comments.router, prefix="/api", tags=["comments"])
 
 # El frontend se monta AL FINAL: si fuera antes, taparia las rutas de arriba.
 # html=True hace que "/" sirva index.html.
