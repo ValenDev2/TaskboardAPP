@@ -184,7 +184,24 @@ p { margin: 0; }
   padding: 36px;
   width: 100%;
   max-width: 380px;
+  position: relative;
 }
+
+.modal-x {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #a89888);
+  font-size: 22px;
+  line-height: 1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.modal-x:hover { background: var(--surface-2); color: var(--text, #f0e6dc); }
 
 .text-center { text-align: center; }
 .muted { color: var(--text-soft); font-size: 13px; }

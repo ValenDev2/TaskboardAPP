@@ -580,3 +580,50 @@ async function loadBoard() {
 }
 
 loadBoard();
+
+// -- Cerrar modales: boton X, clic fuera de la caja y tecla Escape --
+const MODAL_CLOSERS = {
+  "new-task-modal": () => toggleNewTaskForm(),
+  "task-modal": () => closeTaskModal(),
+  "settings-modal": () => closeSettingsModal(),
+  "team-modal": () => closeTeamModal(),
+  "invite-modal": () => closeInviteModal(),
+};
+
+function closeOpenModal() {
+  for (const [id, close] of Object.entries(MODAL_CLOSERS)) {
+    const el = document.getElementById(id);
+    if (el && !el.classList.contains("hidden")) {
+      close();
+      return true;
+    }
+  }
+  return false;
+}
+
+function setupModalClosing() {
+  for (const [id, close] of Object.entries(MODAL_CLOSERS)) {
+    const overlay = document.getElementById(id);
+    if (!overlay) continue;
+    const box = overlay.querySelector(".modal-box");
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "modal-x";
+    x.setAttribute("aria-label", "Cerrar");
+    x.textContent = "×";
+    x.addEventListener("click", close);
+    box.prepend(x);
+
+    // Solo cierra si el clic empezo y termino en el fondo (no al seleccionar texto).
+    let downOnOverlay = false;
+    overlay.addEventListener("mousedown", (e) => { downOnOverlay = e.target === overlay; });
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay && downOnOverlay) close();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeOpenModal();
+  });
+}
+
+setupModalClosing();
