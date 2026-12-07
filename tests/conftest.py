@@ -10,13 +10,20 @@ import tempfile
 _tmp = tempfile.mkdtemp()
 # Por defecto SQLite temporal. Con TEST_DATABASE_URL se prueba contra otra base (ej. Postgres).
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", f"sqlite:///{_tmp}/test.db")
-os.environ["SECRET_KEY"] = "clave-solo-para-tests"
+os.environ["SECRET_KEY"] = "clave-solo-para-tests-de-al-menos-32-caracteres"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from server.database import Base, engine  # noqa: E402
 from server.main import app  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def clean_rate_limits():
+    from server import ratelimit
+    ratelimit.reset_all()
+    yield
 
 
 @pytest.fixture(autouse=True)
