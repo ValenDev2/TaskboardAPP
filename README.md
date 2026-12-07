@@ -5,7 +5,6 @@ Un creador arma un proyecto, carga tareas e invita a otras personas con un códi
 tiene permisos distintos sobre las tareas.
 
 **Demo:** https://taskhud.onrender.com
-(el plan gratuito de Render duerme el servicio sin uso: la primera carga puede tardar cerca de un minuto)
 
 ## Qué hace
 
