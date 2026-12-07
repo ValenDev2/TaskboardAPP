@@ -89,6 +89,7 @@ describe("Actividad y notificaciones", () => {
   it("el feed de actividad lo ve todo el equipo, del evento mas nuevo al mas viejo", () => {
     cy.then(() => cy.apiMoveTask(member.token, task.id, "in_progress"));
     cy.visitAs(member.token, `/board.html?project=${projectId}`);
+    cy.contains(".task-card", "Armar el informe"); // esperar a que cargue el tablero
     cy.get("#activity-btn").click();
     cy.get(".activity-item").should("have.length", 3);
     cy.get(".activity-item").first().should("contain", "a En curso");

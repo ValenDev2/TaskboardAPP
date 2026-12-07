@@ -603,7 +603,7 @@ async function openActivityModal() {
   list.innerHTML = `<p class="muted">Cargando…</p>`;
   document.getElementById("activity-modal").classList.remove("hidden");
   try {
-    const events = await Api.listActivity(currentProject.id);
+    const events = await Api.listActivity(PROJECT_ID);
     if (events.length === 0) {
       list.innerHTML = `<p class="muted">Todavía no pasó nada en este proyecto.</p>`;
       return;
