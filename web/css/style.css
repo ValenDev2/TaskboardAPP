@@ -116,7 +116,7 @@ p { margin: 0; }
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
 .btn:active { transform: scale(0.98); }
@@ -129,7 +129,11 @@ p { margin: 0; }
   color: var(--text-soft);
   border: 1px solid var(--border);
 }
-.btn-ghost:hover { color: var(--text); border-color: var(--text-soft); }
+.btn-ghost:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff5ec;
+}
 
 .btn-small { width: auto; padding: 8px 14px; font-size: 13px; }
 
