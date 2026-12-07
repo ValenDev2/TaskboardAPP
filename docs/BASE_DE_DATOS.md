@@ -17,6 +17,9 @@ erDiagram
     users ||--o{ tasks : "es responsable de"
     tasks ||--o{ comments : "tiene"
     users ||--o{ comments : "escribe"
+    projects ||--o{ activities : "registra"
+    projects ||--o{ notifications : "genera"
+    users ||--o{ notifications : "recibe"
 
     users {
         int id PK
@@ -58,6 +61,25 @@ erDiagram
         string body
         datetime created_at
     }
+    activities {
+        int id PK
+        int project_id FK
+        int actor_id FK "quien lo hizo"
+        string type "task_created, task_moved, comment..."
+        int task_id "sin FK: la tarea puede borrarse"
+        string text "ya armado: 'Ana movio X a En curso'"
+        datetime created_at
+    }
+    notifications {
+        int id PK
+        int user_id FK "quien recibe el aviso"
+        int project_id FK
+        int task_id "sin FK, para abrir la tarea"
+        string type
+        string text
+        bool read
+        datetime created_at
+    }
     invitations {
         int id PK
         int project_id FK
@@ -77,6 +99,12 @@ erDiagram
   claves foráneas hacia `users` (quién la creó y quién es responsable).
 - **comments:** conversación de cada tarea. Los puede escribir cualquier miembro; los borra su
   autor o el creador del proyecto.
+- **activities:** el feed del proyecto. Cada evento (tarea creada, movida, asignada, eliminada,
+  comentario, alguien se une o es quitado) deja una fila con el texto ya armado, así sigue
+  leyéndose bien aunque después se borre la tarea. `task_id` no es clave foránea a propósito.
+- **notifications:** los avisos de la campanita, una fila por persona avisada, con `read`.
+  `server/services/activity.py` (`record()`) escribe el evento y sus avisos juntos, dentro de
+  la misma transacción del cambio: o se guarda todo o nada.
 - **invitations:** códigos de un solo uso. Al crearla queda `pending`; cuando alguien la usa
   para unirse pasa a `accepted` y deja de servir.
 
@@ -100,7 +128,7 @@ erDiagram
 - Los usernames solo admiten letras, números, `_`, `.` y `-` (sin `@`), así el login puede
   distinguir un email de un usuario.
 - **Borrado en cascada:** al borrar una tarea se borran sus comentarios, y al borrar un proyecto
-  se borran sus tareas, comentarios, miembros e invitaciones. Lo resuelve el modelo (SQLAlchemy),
+  se borran sus tareas, comentarios, miembros, invitaciones, actividad y avisos. Lo resuelve el modelo (SQLAlchemy),
   en el orden correcto para que PostgreSQL no rechace el borrado.
 - Las claves foráneas impiden, por ejemplo, crear una tarea en un proyecto inexistente.
 - Los permisos (quién crea, mueve o borra tareas) se validan en el servidor, no en el

@@ -13,6 +13,7 @@ from server.database import get_db
 from server.models.user import User
 from server.models.task import Task
 from server.models.member import ProjectMember
+from server.services.activity import record, status_label
 from server.schemas.task import TaskAssign, TaskCreate, TaskOut, TaskUpdate, TaskUpdateStatus
 from server.auth import get_current_user
 
@@ -51,6 +52,9 @@ def create_task(
         due_date=data.due_date
     )
     db.add(task)
+    db.flush()  # para conocer task.id antes de anotar el evento
+    record(db, project_id, current_user, "task_created",
+           f"{current_user.username} creó «{task.title}»", task_id=task.id)
     db.commit()
     db.refresh(task)
     return task
@@ -99,6 +103,10 @@ def update_task_status(
                 "Solo podés mover tareas a 'En curso' o 'En revision'"
             )
 
+    if task.status != data.status:
+        record(db, task.project_id, current_user, "task_moved",
+               f"{current_user.username} movió «{task.title}» a {status_label(data.status)}",
+               task_id=task.id, notify=[task.assignee_id, task.created_by])
     task.status = data.status
     db.commit()
     db.refresh(task)
@@ -164,10 +172,29 @@ def assign_task(
                 raise HTTPException(status.HTTP_403_FORBIDDEN, "La tarea ya tiene responsable")
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el creador puede reasignar tareas")
 
+    anterior = task.assignee_id
+    if data.user_id != anterior:
+        _record_assignment(db, task, current_user, anterior, data.user_id)
     task.assignee_id = data.user_id
     db.commit()
     db.refresh(task)
     return task
+
+
+def _record_assignment(db: Session, task: Task, actor: User, anterior, nuevo) -> None:
+    """Anota el cambio de responsable y avisa a quien corresponda."""
+    nombre = actor.username
+    if nuevo is None and anterior == actor.id:
+        text, notify = f"{nombre} soltó «{task.title}»", [task.created_by]
+    elif nuevo is None:
+        text, notify = f"{nombre} dejó sin responsable «{task.title}»", [anterior]
+    elif nuevo == actor.id:
+        text, notify = f"{nombre} tomó «{task.title}»", [task.created_by]
+    else:
+        asignado = db.query(User).filter(User.id == nuevo).first()
+        text = f"{nombre} asignó «{task.title}» a {asignado.username}"
+        notify = [nuevo, anterior]
+    record(db, task.project_id, actor, "task_assigned", text, task_id=task.id, notify=notify)
 
 
 def _get_membership_or_404_for_assignee(db: Session, project_id: int, user_id: int) -> None:
@@ -193,5 +220,8 @@ def delete_task(
     if membership.role != "owner":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el creador puede eliminar tareas")
 
+    record(db, task.project_id, current_user, "task_deleted",
+           f"{current_user.username} eliminó «{task.title}»",
+           task_id=task.id, notify=[task.assignee_id, task.created_by])
     db.delete(task)
     db.commit()

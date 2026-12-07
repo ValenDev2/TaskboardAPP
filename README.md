@@ -5,6 +5,7 @@ Un creador arma un proyecto, carga tareas e invita a otras personas con un códi
 tiene permisos distintos sobre las tareas.
 
 **Demo:** https://taskhud.onrender.com
+(el plan gratuito de Render duerme el servicio sin uso: la primera carga puede tardar cerca de un minuto)
 
 ## Qué hace
 
@@ -14,6 +15,10 @@ tiene permisos distintos sobre las tareas.
 - Tareas con responsable y fecha límite (las vencidas se marcan), edición desde el detalle y
   un panel de equipo. Un miembro puede "tomar" una tarea sin responsable.
 - Comentarios en cada tarea y ajustes del proyecto (renombrar o borrar, con confirmación).
+- Feed de **actividad** del proyecto y **campanita** de avisos dentro de la app: te avisan
+  cuando te asignan una tarea, alguien comenta o mueve una tarea tuya (asignada a vos o creada
+  por vos), te sacan de un proyecto, o alguien se une a uno tuyo. Nunca te avisa de lo que
+  hiciste vos. Tocar un aviso abre la tarea.
 - Permisos por rol, validados en el servidor:
 
 | Acción | Owner | Member |

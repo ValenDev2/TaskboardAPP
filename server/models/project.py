@@ -18,3 +18,5 @@ class Project(Base):
     members     = relationship("ProjectMember", back_populates="project", cascade="all, delete-orphan")
     tasks       = relationship("Task", back_populates="project", cascade="all, delete-orphan")
     invitations = relationship("Invitation", back_populates="project", cascade="all, delete-orphan")
+    activities    = relationship("Activity", back_populates="project", cascade="all, delete-orphan")
+    notifications = relationship("Notification", back_populates="project", cascade="all, delete-orphan")

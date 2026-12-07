@@ -14,6 +14,7 @@ from server.models.member import ProjectMember
 from server.models.task import Task
 from server.models.user import User
 from server.schemas.comment import CommentCreate, CommentOut
+from server.services.activity import record
 
 router = APIRouter()
 
@@ -55,9 +56,12 @@ def create_comment(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    _task_and_membership(db, task_id, current_user.id)
+    task, _ = _task_and_membership(db, task_id, current_user.id)
     comment = Comment(task_id=task_id, user_id=current_user.id, body=data.body)
     db.add(comment)
+    record(db, task.project_id, current_user, "comment",
+           f"{current_user.username} comentó en «{task.title}»",
+           task_id=task.id, notify=[task.assignee_id, task.created_by])
     db.commit()
     db.refresh(comment)
     return comment
