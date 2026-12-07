@@ -549,6 +549,17 @@ function copyInviteCode() {
 }
 
 // -- Carga inicial --
+/** Si la URL trae ?task=ID (viene de un aviso de la campanita), abre esa tarea. */
+function openTaskFromLink() {
+  const params = new URLSearchParams(window.location.search);
+  const taskId = Number(params.get("task"));
+  if (!taskId) return;
+  // Se saca de la URL para que al recargar no vuelva a abrirse
+  params.delete("task");
+  window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
+  if (allTasks.some((t) => t.id === taskId)) openTaskModal(taskId);
+}
+
 async function loadBoard() {
   try {
     const [project, user, tasks, team] = await Promise.all([
@@ -574,12 +585,39 @@ async function loadBoard() {
 
     renderColumns();
     renderTasks();
+    openTaskFromLink();
   } catch (err) {
     showError(err.message);
   }
 }
 
 loadBoard();
+
+// -- Actividad del proyecto --
+function closeActivityModal() {
+  document.getElementById("activity-modal").classList.add("hidden");
+}
+
+async function openActivityModal() {
+  const list = document.getElementById("activity-list");
+  list.innerHTML = `<p class="muted">Cargando…</p>`;
+  document.getElementById("activity-modal").classList.remove("hidden");
+  try {
+    const events = await Api.listActivity(currentProject.id);
+    if (events.length === 0) {
+      list.innerHTML = `<p class="muted">Todavía no pasó nada en este proyecto.</p>`;
+      return;
+    }
+    list.innerHTML = events.map((e) => `
+      <div class="activity-item">
+        <span class="activity-text">${escapeHtml(e.text)}</span>
+        <span class="activity-when">${window.formatWhen(e.created_at)}</span>
+      </div>`).join("");
+  } catch (err) {
+    list.innerHTML = "";
+    showError(err.message);
+  }
+}
 
 // -- Cerrar modales: boton X, clic fuera de la caja y tecla Escape --
 const MODAL_CLOSERS = {
@@ -588,6 +626,7 @@ const MODAL_CLOSERS = {
   "settings-modal": () => closeSettingsModal(),
   "team-modal": () => closeTeamModal(),
   "invite-modal": () => closeInviteModal(),
+  "activity-modal": () => closeActivityModal(),
 };
 
 function closeOpenModal() {

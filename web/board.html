@@ -39,6 +39,7 @@
     <div class="actions-row">
       <button class="btn btn-ghost btn-small hidden" id="settings-btn" onclick="openSettingsModal()">Ajustes</button>
       <button class="btn btn-ghost btn-small" id="team-btn" onclick="openTeamModal()">Equipo</button>
+      <button class="btn btn-ghost btn-small" id="activity-btn" onclick="openActivityModal()">Actividad</button>
       <button class="btn btn-ghost btn-small hidden" id="invite-btn" onclick="openInviteModal()">Invitar</button>
       <span class="muted" id="user-label"></span>
       <button class="btn btn-ghost btn-small" onclick="logout()">Cerrar sesión</button>
@@ -124,6 +125,14 @@
     </div>
   </div>
 
+  <!-- ── Modal: actividad del proyecto ───────────────────────────────── -->
+  <div class="modal-overlay hidden" id="activity-modal">
+    <div class="modal-box wide">
+      <h2 style="font-size: 18px; margin-bottom: 14px;">Actividad</h2>
+      <div id="activity-list"></div>
+    </div>
+  </div>
+
   <!-- ── Modal: invitar ──────────────────────────────────────────────── -->
   <div class="modal-overlay hidden" id="invite-modal">
     <div class="modal-box">
@@ -142,6 +151,7 @@
   </div>
 
   <script src="js/api.js"></script>
+  <script src="js/notifications.js"></script>
   <script src="js/board.js"></script>
   <script>
     function openInviteModal() {

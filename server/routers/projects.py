@@ -23,6 +23,7 @@ from server.schemas.project import (
     ProjectCreate, ProjectOut, ProjectUpdate, InvitationOut, JoinProjectRequest, MemberOut
 )
 from server.auth import get_current_user
+from server.services.activity import record
 
 router = APIRouter()
 
@@ -168,6 +169,9 @@ def join_project(
 
     # Marcar la invitación como usada
     invitation.status = "accepted"
+    record(db, invitation.project_id, current_user, "member_joined",
+           f"{current_user.username} se unió al proyecto",
+           notify=[invitation.project.owner_id])
     db.commit()
 
     out = ProjectOut.model_validate(membership.project)
@@ -220,6 +224,12 @@ def remove_member(
     db.query(Task).filter(
         Task.project_id == project_id, Task.assignee_id == user_id
     ).update({Task.assignee_id: None})
+    quitado = db.query(User).filter(User.id == user_id).first()
+    project = db.query(Project).filter(Project.id == project_id).first()
+    record(db, project_id, current_user, "member_removed",
+           f"{current_user.username} quitó a {quitado.username} del proyecto",
+           notify=[user_id],
+           notify_text=f"{current_user.username} te quitó del proyecto «{project.name}»")
     db.delete(target)
     db.commit()
 

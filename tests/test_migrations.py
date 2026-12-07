@@ -13,7 +13,8 @@ from sqlalchemy import create_engine, inspect, text
 from server.database import Base
 from server.db_migrate import alembic_config
 
-TABLAS = {"users", "projects", "project_members", "tasks", "invitations", "comments"}
+TABLAS = {"users", "projects", "project_members", "tasks", "invitations", "comments",
+         "activities", "notifications"}
 
 
 @pytest.fixture

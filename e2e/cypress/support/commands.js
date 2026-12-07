@@ -90,3 +90,14 @@ Cypress.Commands.add("dragTaskTo", (title, status) => {
   cy.contains(".task-card", title).trigger("dragstart", { dataTransfer });
   cy.get(`#col-${status}`).trigger("dragover", { dataTransfer }).trigger("drop", { dataTransfer });
 });
+
+Cypress.Commands.add("apiMoveTask", (token, taskId, status) =>
+  cy
+    .request({
+      method: "PATCH",
+      url: `/api/tasks/${taskId}/status`,
+      body: { status },
+      headers: authHeader(token),
+    })
+    .its("body")
+);

@@ -7,5 +7,8 @@ from server.models.member import ProjectMember
 from server.models.task import Task
 from server.models.invitation import Invitation
 from server.models.comment import Comment
+from server.models.activity import Activity
+from server.models.notification import Notification
 
-__all__ = ["User", "Project", "ProjectMember", "Task", "Invitation", "Comment"]
+__all__ = ["User", "Project", "ProjectMember", "Task", "Invitation", "Comment",
+           "Activity", "Notification"]

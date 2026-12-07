@@ -160,6 +160,23 @@ const Api = {
     return this.request(`/comments/${commentId}`, { method: "DELETE" });
   },
 
+  // ── Actividad y notificaciones ──────────────────────────────────────
+  listActivity(projectId) {
+    return this.request(`/projects/${projectId}/activity`);
+  },
+
+  listNotifications() {
+    return this.request("/notifications");
+  },
+
+  readNotification(id) {
+    return this.request(`/notifications/${id}/read`, { method: "POST" });
+  },
+
+  readAllNotifications() {
+    return this.request("/notifications/read-all", { method: "POST" });
+  },
+
   deleteTask(taskId) {
     return this.request(`/tasks/${taskId}`, { method: "DELETE" });
   },
