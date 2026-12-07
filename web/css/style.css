@@ -496,3 +496,11 @@ p { margin: 0; }
 .btn-danger { background: var(--danger); color: #fff5ec; }
 .btn-danger:hover:not(:disabled) { background: #cc4d45; }
 .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Barra superior: el nombre de usuario se separa de las opciones */
+#user-label {
+  margin: 0 8px 0 20px;
+  padding-left: 20px;
+  border-left: 1px solid var(--border);
+  white-space: nowrap;
+}
