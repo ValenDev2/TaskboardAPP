@@ -18,7 +18,7 @@ class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9_.-]+$")
     email: EmailStr   # EmailStr valida automáticamente que sea un email válido
     # bcrypt solo admite hasta 72 bytes, por eso el máximo
-    password: str = Field(min_length=6, max_length=72)
+    password: str = Field(min_length=8, max_length=72)
 
     @field_validator("email")
     @classmethod
@@ -30,8 +30,8 @@ class UserCreate(BaseModel):
 class UserLogin(BaseModel):
     """Lo que el cliente manda al hacer login: email O nombre de usuario."""
     # Tambien acepta la clave "email" para no romper clientes anteriores
-    identifier: str = Field(min_length=1, validation_alias=AliasChoices("identifier", "email"))
-    password: str
+    identifier: str = Field(min_length=1, max_length=254, validation_alias=AliasChoices("identifier", "email"))
+    password: str = Field(max_length=128)
 
 
 class UserOut(BaseModel):

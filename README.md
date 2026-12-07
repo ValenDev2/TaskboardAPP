@@ -19,6 +19,9 @@ tiene permisos distintos sobre las tareas.
   cuando te asignan una tarea, alguien comenta o mueve una tarea tuya (asignada a vos o creada
   por vos), te sacan de un proyecto, o alguien se une a uno tuyo. Nunca te avisa de lo que
   hiciste vos. Tocar un aviso abre la tarea.
+- Seguridad: límite de intentos de login y de registro, cabeceras de seguridad (CSP, HSTS,
+  anti-clickjacking), clave secreta obligatoria en producción y login que no revela qué
+  cuentas existen. Detalle en [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
 - Permisos por rol, validados en el servidor:
 
 | Acción | Owner | Member |
@@ -118,10 +121,11 @@ Variables de entorno:
 | Variable | Descripción | Por defecto |
 | --- | --- | --- |
 | `DATABASE_URL` | Conexión a la base. Acepta `sqlite://...`, `postgres://...` y `postgresql://...` | `sqlite:///./taskboard.db` |
-| `SECRET_KEY` | Clave para firmar los JWT. **Cambiarla en producción** | valor de desarrollo |
+| `SECRET_KEY` | Clave para firmar los JWT. Con una base que no sea SQLite es **obligatoria**: la app no arranca si es la de desarrollo o tiene menos de 32 caracteres | valor de desarrollo (solo SQLite) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Duración de la sesión | `10080` (7 días) |
+| `CLIENT_IP_HEADER` | Cabecera con la IP real del cliente, para el límite de intentos. **En Render: `True-Client-IP`** | vacía |
 
-Generar una clave: `python -c "import secrets; print(secrets.token_hex(32))"`
+Generar una clave: `python -c "import secrets; print(secrets.token_urlsafe(48))"`
 
 ## Desplegar en Render
 
@@ -130,7 +134,7 @@ Servicio web con estos valores:
 - **Build command:** `pip install -r requirements.txt`
 - **Start command:** `uvicorn server.main:app --host 0.0.0.0 --port $PORT`
 - **Variables:** `DATABASE_URL` (la *Internal Database URL* de una base PostgreSQL de Render),
-  `SECRET_KEY` y `PYTHON_VERSION` (por ejemplo `3.12.8`).
+  `SECRET_KEY`, `CLIENT_IP_HEADER=True-Client-IP` y `PYTHON_VERSION` (por ejemplo `3.12.8`).
 
 También se puede desplegar con el `Dockerfile` del repositorio.
 
@@ -155,6 +159,7 @@ e2e/             Cypress (navegador)
 ## Base de datos
 
 Diagrama de tablas y reglas de integridad en [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md).
+Medidas de seguridad y sus límites en [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
 
 ## Próximos pasos
 

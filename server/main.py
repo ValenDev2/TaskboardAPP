@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 import server.models  # noqa: F401  (registra los modelos para que Base los conozca)
 from server.db_migrate import run_migrations
 from server.routers import activity, auth, comments, projects, tasks
+from server.security_headers import add_security_headers
 
 
 @asynccontextmanager
@@ -32,6 +33,9 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/api/openapi.json",
 )
+
+
+add_security_headers(app)
 
 
 @app.get("/healthz", tags=["health"])

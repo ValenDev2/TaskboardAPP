@@ -27,6 +27,11 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     )
 
 
+# Hash de relleno: si el usuario no existe igual se hace un bcrypt, asi responder
+# "usuario inexistente" no es mas rapido que "contrasena incorrecta" (no filtra cuentas).
+DUMMY_HASH = hash_password("relleno-para-igualar-tiempos")
+
+
 def create_access_token(user_id: int) -> str:
     """Crea un token JWT con el ID del usuario adentro."""
     expire = datetime.now(timezone.utc) + timedelta(

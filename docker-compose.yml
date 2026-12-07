@@ -26,7 +26,7 @@ services:
       # "db" es el nombre del servicio de arriba: Docker lo resuelve como hostname
       DATABASE_URL: postgresql://taskboard:taskboard@db:5432/taskboard
       # Se lee de tu .env local, o usa el valor por defecto para desarrollo
-      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-cambiar-en-produccion}
+      SECRET_KEY: ${SECRET_KEY:-clave-solo-para-docker-compose-local-no-usar-en-produccion}
     depends_on:
       db:
         condition: service_healthy
