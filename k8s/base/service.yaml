@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskhud
+  labels:
+    app.kubernetes.io/name: taskhud
+spec:
+  # ClusterIP: accesible solo dentro del clúster. Para entrar desde afuera se usa un Ingress
+  # (en produccion) o kubectl port-forward (en desarrollo).
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: taskhud
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

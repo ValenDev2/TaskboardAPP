@@ -1,0 +1,16 @@
+# Base: lo que necesita la app en CUALQUIER clúster. No incluye base de datos ni secretos:
+# cada entorno (overlay) pone los suyos. Ver docs/KUBERNETES.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+
+# Variables que no son secretas. Kustomize le agrega un sufijo con el hash del contenido:
+# al cambiarlas, el nombre cambia y los pods se reinician solos con la config nueva.
+configMapGenerator:
+  - name: taskhud-config
+    literals:
+      - CLIENT_IP_HEADER=

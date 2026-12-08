@@ -1,0 +1,21 @@
+# Los pods de la app esperan a que PostgreSQL acepte conexiones antes de arrancar.
+# Sin esto, al desplegar todo junto la app intentaria migrar contra una base que todavia
+# no existe, fallaria y entraria en CrashLoopBackOff (reintentos cada vez mas espaciados).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskhud
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command:
+            - sh
+            - -c
+            - until pg_isready -h postgres -p 5432; do echo "esperando a postgres..."; sleep 2; done
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
