@@ -15,12 +15,16 @@ spec:
             - sh
             - -c
             - |
-              until pg_isready -h postgres -p 5432; do
+              until pg_isready -h postgres -p 5432 -U taskhud; do
                 echo "esperando a postgres..."
                 getent hosts postgres || echo "(el nombre 'postgres' todavia no resuelve)"
                 sleep 2
               done
           securityContext:
+            # El pod corre como usuario 1000, que no existe en la imagen de postgres, y pg_isready
+            # falla al buscar el nombre de usuario ("no attempt"). Se usa el usuario 70 (postgres).
+            runAsUser: 70
+            runAsGroup: 70
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
