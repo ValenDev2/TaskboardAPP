@@ -21,6 +21,8 @@ spec:
       labels:
         app.kubernetes.io/name: taskhud
     spec:
+      # No inyectar variables de entorno con los datos de cada Service del namespace (ruido inutil)
+      enableServiceLinks: false
       # La imagen corre con el usuario 1000 (ver Dockerfile). Kubernetes necesita el numero
       # explicito para poder comprobar que no se ejecuta como root.
       securityContext:

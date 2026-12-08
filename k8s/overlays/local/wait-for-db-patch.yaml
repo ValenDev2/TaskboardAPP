@@ -14,7 +14,12 @@ spec:
           command:
             - sh
             - -c
-            - until pg_isready -h postgres -p 5432; do echo "esperando a postgres..."; sleep 2; done
+            - |
+              until pg_isready -h postgres -p 5432; do
+                echo "esperando a postgres..."
+                getent hosts postgres || echo "(el nombre 'postgres' todavia no resuelve)"
+                sleep 2
+              done
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

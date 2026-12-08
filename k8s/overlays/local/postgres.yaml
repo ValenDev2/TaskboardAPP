@@ -7,8 +7,9 @@ metadata:
   labels:
     app.kubernetes.io/name: postgres
 spec:
-  # Headless (sin IP propia): el nombre "postgres" resuelve directo al pod
-  clusterIP: None
+  # Service normal (con IP propia): su nombre DNS existe desde el primer segundo, aunque el pod
+  # todavia no este listo. Con un Service headless (clusterIP: None) el nombre no resuelve hasta
+  # que hay un pod listo, y el initContainer de la app fallaba al buscarlo.
   selector:
     app.kubernetes.io/name: postgres
   ports:
