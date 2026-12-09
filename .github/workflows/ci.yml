@@ -59,3 +59,35 @@ jobs:
           name: cypress-screenshots
           path: e2e/cypress/screenshots
           if-no-files-found: ignore
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar manifiestos (kustomize + kubeconform)
+        run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          kubectl kustomize k8s/overlays/local | ./kubeconform -strict -summary -kubernetes-version 1.31.0
+      - name: Construir la imagen
+        run: docker build -t taskhud:local .
+      - name: Crear clúster kind
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: taskhud
+      - name: Cargar la imagen en el clúster
+        run: kind load docker-image taskhud:local --name taskhud
+      - name: Desplegar
+        run: kubectl apply -k k8s/overlays/local
+      - name: Esperar a que todo este listo
+        run: |
+          kubectl -n taskhud rollout status statefulset/postgres --timeout=180s
+          kubectl -n taskhud rollout status deployment/taskhud --timeout=180s
+      - name: Prueba de humo
+        run: bash k8s/smoke-test.sh
+      - name: Estado del clúster si algo falla
+        if: failure()
+        run: |
+          kubectl -n taskhud get all
+          kubectl -n taskhud describe pods
+          kubectl -n taskhud logs deployment/taskhud --all-containers --tail=100 || true

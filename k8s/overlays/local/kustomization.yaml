@@ -1,0 +1,32 @@
+# Overlay "local": TaskHUD + su propio PostgreSQL dentro del clúster (kind).
+# Los secretos de aca son SOLO de desarrollo (inventados, sin valor): en un entorno real
+# se crean fuera del repositorio. Ver docs/KUBERNETES.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: taskhud
+
+resources:
+  - ../../base
+  - namespace.yaml
+  - postgres.yaml
+
+# Imagen construida en local: docker build -t taskhud:local .
+images:
+  - name: taskhud
+    newName: taskhud
+    newTag: local
+
+patches:
+  - path: wait-for-db-patch.yaml
+
+secretGenerator:
+  - name: taskhud-secrets
+    literals:
+      - database-url=postgresql+psycopg2://taskhud:taskhud-dev-password@postgres:5432/taskhud
+      - secret-key=clave-de-desarrollo-solo-para-kubernetes-local-1234567890
+  - name: postgres-credentials
+    literals:
+      - POSTGRES_USER=taskhud
+      - POSTGRES_PASSWORD=taskhud-dev-password
+      - POSTGRES_DB=taskhud

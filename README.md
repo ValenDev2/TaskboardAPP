@@ -80,6 +80,11 @@ docker compose up --build
 Abrir http://localhost:8000. Los datos de Postgres quedan en un volumen, así que sobreviven
 a `docker compose down`.
 
+## Kubernetes
+
+Manifiestos Kustomize en `k8s/`, probados en CI con un clúster kind. Ver [docs/KUBERNETES.md](docs/KUBERNETES.md).
+
+
 ## Tests
 
 ```bash
