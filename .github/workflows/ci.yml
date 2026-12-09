@@ -84,7 +84,7 @@ jobs:
           kubectl -n taskhud rollout status statefulset/postgres --timeout=180s
           kubectl -n taskhud rollout status deployment/taskhud --timeout=180s
       - name: Prueba de humo
-        run: k8s/smoke-test.sh
+        run: bash k8s/smoke-test.sh
       - name: Estado del clúster si algo falla
         if: failure()
         run: |

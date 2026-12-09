@@ -50,4 +50,4 @@ kubectl -n taskhud port-forward svc/taskhud 8080:80   # abrir http://localhost:8
 
 Para borrar todo: `kind delete cluster --name taskhud`.
 
-Prueba automática: `k8s/smoke-test.sh`.
+Prueba automática: `bash k8s/smoke-test.sh`.
